@@ -20,6 +20,8 @@ jobs:
         run: sdkmanager "platforms;android-36" "build-tools;35.0.0"
       - name: Test, lint and assemble
         run: ./gradlew ktlintCheck test :app:lintLocalDebug :app:lintLabDebug :app:assembleDebug :app:runtimeInventory
+      - name: Build unsigned bundles
+        run: ./gradlew :app:bundleLabRelease :app:bundleLocalRelease
       - name: Verify both APKs
         run: python tools/verify_apks.py
       - name: Check resolved licenses
@@ -37,6 +39,7 @@ jobs:
           retention-days: 7
           path: |
             app/build/outputs/apk/*/debug/*.apk
+            app/build/outputs/bundle/*/*.aab
             app/build/tablet.png
             app/build/reports/lint-results-*.html
             **/build/test-results/**/*.xml

@@ -1,3 +1,21 @@
+# Implementation decisions · 20 December 2026
+
+## 0.5 preview
+
+The owner's latest instruction authorizes coding across all five phases without waiting for the tablet. The GitHub project remains separate. Local test results do not establish CI or release acceptance. The Phase 0 record below is historical.
+
+- **Interaction design.** Use the owner's Apple Notes references and [iPad drawing guidance](https://support.apple.com/guide/ipad/add-drawings-and-handwriting-ipada87a6078/ipados) as interaction references. Collapsible folders, a compact list, pinned rows, modest gold accents, white paper and an original floating tool tray replace the diagnostic home. The example illustration is made from editable marks. All icons and page art are project drawings. Caveat is bundled under the OFL.
+- **Input.** The Android View version of [Ink](https://developer.android.com/develop/ui/views/touch-input/stylus-input/ink-api-modules) handles live strokes within Compose. A Canvas path also renders custom tips, thumbnails and software tests. The spatial grid and binary compressed sample codec are custom. They retain pressure, tilt and timestamps through erase, transform, recognition and provider export without serializing native handles. Adoption of Ink Storage and Ink Geometry throughout remains open.
+- **Persistence.** Use an application-lifetime serialized disk queue, atomic revision manifests, retained content assets and a rebuildable AndroidX SQLite FTS5 index. The index is derived, so v1 uses the bundled driver directly with prepared statements. There is no Room migration yet. The ViewModel and variant bindings supply services explicitly. Koin remains a possible later step for a larger graph. Save happens after completed gestures. Pending writes can be lost on abrupt power loss.
+- **PDF engine.** Platform PdfRenderer provides compatible page tiles. PDFBox Android handles the text layer, forms and export. Platform form API coverage varies by Android version. The host PDFium fixtures provide a separate engine check. Full native PDFium form-event integration is outstanding. Export preserves original selectable text where import permissions allow. It flattens ink paths and makes visual signatures. Pressure and texture can differ. Unsupported glyphs and handwriting-style text are drawn as images. No legal or cryptographic signature claim is made.
+- **Handwriting.** [ML Kit digital ink](https://developers.google.com/ml-kit/vision/digital-ink-recognition/android) consumes strokes locally. A 650 ms idle interval starts recognition. New strokes reset it. Undo preserves a path back to the ink. Background indexing is delayed and limited to recent groups. Shape and gesture models are opt-in. The separate Local build preserves the strict no-network option.
+- **Math and AI.** Lab can use a Nano prompt on supported devices or a directly selected provider. Enter exact model identifiers. No provider key is committed. Cloud is off by default. Text retrieval ranks indexed page excerpts by matching terms. Selected math can include an object-only rendering and a bounded coordinate sample. A local-only KaTeX WebView renders editable formula sources. The preview uses no app JavaScript bridge. Longer speech pipelines and embedding retrieval remain open.
+- **Sharing.** Manual system-folder sync writes versioned single-note archives. On conflict it retains both versions. Deletion stays local. A full backup is separate and includes trash. The app lock gates access to the UI. It does not encrypt an entire library. A lock-screen launch uses a separate write-only surface where supported and where app lock is off. App lock takes priority.
+- **Build.** Runtime and host SQLite artifacts are pinned to the same version. Robolectric loads the matching host native binary from a test-only Gradle task. Release credentials are supplied only to a separate signing script. The application ID and title continue to derive from productName.
+
+---
+
+## Historical Phase 0 research
 # Engineering decisions · 20 December 2026
 
 ## Scope and delivery

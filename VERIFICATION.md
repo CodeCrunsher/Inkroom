@@ -1,3 +1,33 @@
+# Local verification · Inkroom 0.5 private preview
+
+20 December 2026. These are local test results. No user GitHub repository was contacted, no CI run was launched, and no device or provider was available.
+
+## Executed
+
+- Native Android framework rendering with Robolectric on API 34, 1280 × 850 mdpi, plus synthetic MotionEvents. Each edition runs 11 tests. The suite covers rendering the activity and opening tool panels, writing, undo/redo, split view, typed text and pause-driven recognition. The recognizer in the timing test is a deterministic test double. The production Lab code uses ML Kit. The suite cannot establish recognition accuracy or hardware latency. Native Ink authoring is bypassed under Robolectric.
+- SQLite FTS5 on the matching AndroidX host native library. Typed, indexed and handwritten content share a query path. The test verifies prefix matching, location and stale row removal.
+- Save, load, ZIP backup, restore-as-copy, preservation of sync identity, rejection of path traversal and an interrupted AtomicFile write. This exercises partial-write recovery without killing a real device process.
+- Android PDF export and independent PDFium verification of a text-and-line fixture. Text stayed selectable. The rule bounds and text baseline were within tolerance against the page rendering. A separate Android test exported and reopened a generated 500-page document. The fixture has simple pages.
+- Partial versus whole erasing, signature placement scaling and fresh identity, sampled image decoding and pixel comparison, and ranked retrieval from 20 pages.
+- Separate native PDFium host suite for scans, 500 pages, a form, password protection, subset fonts and 300 scanned pages. It also rejected malformed input. Four host form edits and ink survived a separate round trip. These exercise the host engine. They do not demonstrate identical behavior in Android PDFBox or a tablet memory bound.
+- Android build tool checks for signing, launch activity, ARM64, minimum API, microphone permission, disabled automatic backup and cleartext, and Internet permission only in Lab. The signing tool can report legacy JAR metadata warnings. These APKs use development keys.
+- The generated inventory records 191 resolved debug module versions plus separate asset and test notices. A source inspection found no private key files or matching common API-key patterns.
+
+## Build and install status
+
+Both final debug APKs assembled and verified with APK Signature Scheme v2. Kotlin lint passed. Both Android lint reports recorded zero errors and 55 warnings each. The supplied workspace image is the rendered application from the tablet test. A later wrapping adjustment affected only the small guide thumbnail. The software-only API 30 emulator reported a stalled CPU thread during startup. The run was stopped before any installation result. This preview has no verified hardware or full emulator launch.
+
+## Static review
+
+Android lint reported warnings, including the retained Sheet view reference, the JavaScript setting for bundled KaTeX and trust-manager methods inside the transitive Bouncy Castle PKIX library. The app provider client uses the default platform HTTPS validation. No custom trust manager is installed by the app. These findings remain part of the pre-release audit.
+
+## Outstanding
+
+Use DEVICE_TEST.md for real pen, clipboard, gesture, scanner, app-lock, microphone, scoped-storage, accessibility, multi-window, real sync and PDF compatibility checks. Lab has no credentials or seeded model files. No cloud prompt or real lecture was submitted. There is no production key, Play rollout, completed legal review, tested universal provider compatibility or measured 60–120 Hz guarantee.
+
+The archived Phase 0 report below describes earlier builds only.
+
+---
 # Local verification · Phase 0 review candidate
 
 20 December 2026. The build ran privately on Linux with Gradle 8.13, JDK 17 and SDK 36. GitHub Actions was not invoked. Recovery after memory pressure used a single Gradle worker and separate assembly and lint runs.

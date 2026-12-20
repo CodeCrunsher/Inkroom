@@ -198,6 +198,8 @@ org.jspecify:jspecify | 1.0.0 | Both | [The Apache License, Version 2.0](http://
 
 ## Other components
 
+Bundled assets include Caveat from Google Fonts (SIL OFL 1.1, core/ui/src/main/assets/OFL.txt) and KaTeX 0.16.27 with its packaged math fonts (MIT, app/src/main/assets/math/LICENSE). AndroidX SQLite bundled JVM 2.6.2 supplies test-only host libraries under Apache-2.0.
+
 Gradle wrapper, Kotlin, Android Gradle Plugin and ktlint are build tools under Apache-2.0. Unit tests use JUnit 4 (EPL-1.0) and Hamcrest (BSD). They are not in either APK.
 
 The host spike uses pypdfium2 (Apache-2.0 or BSD-3-Clause), PDFium (BSD-style and third-party notices), pypdf (BSD-3-Clause), ReportLab (BSD) and Pillow (HPND). No host code, sample font or PDFium native library ships in either APK.
