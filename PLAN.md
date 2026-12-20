@@ -1,48 +1,36 @@
-# Milestones
+# Private roadmap · 0.5 preview
 
-The full acceptance criteria live in SPEC.md. A checked item records evidence at its stated scope. Tags are reserved for verified milestones.
+A check means code exists in this branch. See VERIFICATION.md for actual execution. Each phase still has acceptance work. The owner requested that development continue without tablet access and without connecting GitHub.
 
-## Phase 0 · Foundation in review
+## Phase 1 · Editor
 
-- [x] Private Git history, Gradle wrapper, exact version catalog, thirteen Android modules, Kotlin DSL, ktlint and GitHub Actions definition
-- [x] Device information, live pen event readout, Jetpack Ink pad, frame sampling, Lab ML Kit capability probe and scoring UI
-- [x] Design tokens, Compose preview studies and seven-view design review
-- [x] PDFium host vector round trip, preservation checks, golden comparisons and large fixtures
-- [x] License inventory from both debug graphs and local APK builds
-- [ ] Owner approval of layouts
-- [ ] Lenovo pen feel, signal and frame-time measurements
-- [ ] Real English, digits and symbol trials offline, model availability and Nano result
-- [ ] Confirm Android PDFium integration and ABI, native notices and memory on device
-- [ ] Private CI run and APK artifact, deferred by local-only instruction
-- [ ] Verified milestone and phase tag
+- [x] Collapsible folder and note lists, search, pin, tags, sort, restore, thumbnail previews, page navigator and focus mode.
+- [x] Nine drawing styles, Scribble, stroke and partial erasers, lasso transforms, stylus mode, pressure, tilt, hover, gestures, zoom, undo, eight papers and reusable starter pages.
+- [x] Immutable page revisions, atomic manifest, compressed samples, SHA-256 assets, schema 1 backups and SQLite FTS5.
+- [ ] Test real palm rejection, button mapping, hover, frame pacing, process termination mid-stroke and memory budgets on Lenovo. Further optimize large-note serialization.
 
-## Phase 1 · Core editor
+## Phase 2 · Documents
 
-- [ ] Library and notebooks, covers, organization, ordered pages and thumbnail generation
-- [ ] Per-page ink tools, stylus handling, touch transforms, erasers, selection actions, history and templates
-- [ ] Room index, versioned bundles, atomic journal and recovery
-- [ ] Model, migration, serialization and process-death tests plus Compose library and toolbar tests
-
-## Phase 2 · PDF, signing and split view
-
-- [ ] SAF, intents, drag-and-drop, validated imports, bounded tile cache, navigation, markup, links, forms and page management
-- [ ] Encrypted visual signature assets, placement math, stamps, vector copies, PNG and bundles
-- [ ] Multi-instance and adaptive split layouts, independent transforms and restoration
-- [ ] Android golden, signing geometry, document preservation and scanned-PDF stress tests
+- [x] PDF import, private overlays, lazy platform tiles, text extraction and selection, markup, supported links, basic outline, bookmarks, AcroForm editing, encrypted visual signature library, stamps, PDF and PNG export.
+- [x] In-app split, per-pane transforms, draggable divider, remembered pair, multi-instance launches, inbound text/image/PDF drops, prepared page drags to other apps and share intents.
+- [ ] Full native PDFium form event parity, nested destinations, uncommon form widgets, rotated page geometry, Android end-to-end golden and 300-page scan memory validation.
+- [ ] Outbound cross-app drag testing and preserving every mid-stroke configuration change.
 
 ## Phase 3 · Smart ink
 
-- [ ] Digital ink models, gesture and shape recognition, English and math normalization benchmark
-- [ ] FTS5 search, OCR, scanner, rich objects, audio sync and flashcards
+- [x] English digital ink model download, live pause conversion and undo, lasso conversion, optional math normalization, gesture and shape classifiers, background current-page handwriting indexing, PDF text index and manual OCR.
+- [x] Typed blocks, headings, checklists, simple table text, links, images, sticky notes, shapes, cards, recording, tap-to-seek and scanner.
+- [ ] Real pen corpus and scoring, mixed-script layout, pixel-accurate selection, rich text ranges, spreadsheet-style cells, unattended reindex after restart and hardware audio timing.
 
-## Phase 4 · Math and AI
+## Phase 4 · Assistance
 
-- [ ] Encrypted credentials, offline/none/BYO providers, explicit cloud consent, transport controls and feature detection
-- [ ] Vision to editable LaTeX, notebook retrieval, summaries, explanation, translation and transcription
+- [x] Optional Nano prompt, Gemini, Claude and compatible streaming endpoints, encrypted key storage, key test, disclosure, cancel, timeout, retry, text actions, translation and excerpt retrieval. Gemini audio requests limited to 12 MB per recording.
+- [x] Selection image and bounded stroke coordinates for math, local KaTeX preview, editable formula source and placed bitmap, quiz and flashcard prompts.
+- [ ] Credentialed service verification, chunked long lectures, semantic retrieval, broader specialized on-device features, equation recognition accuracy and multi-line layout tests.
 
-## Phase 5 · Sync and polish
+## Phase 5 · Portability and release
 
-- [ ] Open backup, optional sync, lock, quick notes, widget, packs and optional PAdES
-- [ ] Device performance, TalkBack, keyboard and privacy review, release signing and Play readiness
-
-Each milestone requires automated checks, debug APK, a fresh test card and owner feedback before pen tuning.
+- [x] ZIP recovery, explicit two-way versioned sync through a system folder, conflict copies, biometric/device-credential gate, quick-note intent, home shortcut, widget, theme controls, keyboard commands, private release builds and privacy draft.
+- [ ] Real provider sync races, audit lock behavior, foldable layouts, TalkBack and contrast, full cover packs, automatic background sync, migration fixtures, license notices and final data safety review.
+- [ ] Optional PAdES signing. Current signatures are visual only.
+- [ ] Publisher credentials, Play upload, device signoff and CI milestones. Nothing was published.

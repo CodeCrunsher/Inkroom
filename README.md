@@ -1,41 +1,40 @@
-# Inkroom · Phase 0 candidate
+# Inkroom 0.5 · Private Android preview
 
-Private, proprietary Android project. Both APKs open **Settings → About device**. This is a temporary writing and diagnostics build. No document library or persistent editor is included. The seven review screens in [design/Inkroom-Review.html](design/Inkroom-Review.html) are illustrative. Open locally in a browser, then switch views with the top bar or arrow keys. Android Studio has corresponding Compose layout studies in core/ui/src/debug/java/TabletPreviews.kt.
+The launcher opens an editable notebook. The included lemon study, writing guide, weekly planner and meeting page are editable local documents. Long-press a title in the library to duplicate or move a note. The archived Phase 0 mockups in design/ are historical.
 
-## Try the builds
+## Choose one edition
 
-- **Local** (API 23+) collects pen signals and frame timings on the device. The merged APK has no Internet permission. No ML Kit dependency.
-- **Lab** (API 26+) installs separately with a .lab application ID suffix. Adds the ML Kit Prompt availability check and English handwriting trials. Installing this variant opts into Google SDKs which may send usage and performance metrics. Model download needs Wi-Fi. No API key or cloud generation is used. See [Google's SDK terms](https://developers.google.com/ml-kit/terms).
-- Both builds are debug-signed. Use only for private testing. They use the same disposable debug certificate for this build. Future builds on another machine can require uninstalling the old debug app. The signing key is excluded.
-- Follow [DEVICE_TEST.md](DEVICE_TEST.md). The app never retains pad samples after the session. Changing layout or leaving diagnostics can clear the pad and trial scores. Do not put personal notes or real signatures in it.
+**Lab** runs on Android 8 or newer. It adds live English handwriting, gesture and shape models, a document scanner, printed-text OCR, translation, optional on-device prompting and optional cloud tools. Tap the squiggle at the left of the pen tray and download English over Wi-Fi once. Write, lift the pen and pause for about 650 ms. The recognition time comes after that pause. Undo restores the original strokes. Press Pan and tap a text object to edit it. A lasso also converts existing handwriting. Use short phrases. The Google SDKs can send metrics and download components. Review PRIVACY.md before installing.
 
-## Build and verify
+**Local** runs on Android 6 or newer. Its manifest omits Internet permission and Google ML Kit. It supports handwriting as editable ink, typed notes, search, PDF tools, recording, exports and user-selected folder sync through the system file picker. For automatic handwriting recognition choose Lab.
 
-Use JDK 17, Android SDK Platform 36, build-tools 35.0.0 and ANDROID_HOME. First build needs Google Maven and Maven Central. The wrapper verifies Gradle 8.13 by SHA-256.
+The two packages have separate data. All four starter notes live on this device. They can be renamed, duplicated or moved to trash. Move a note with Export → Editable note and Import → Open an Inkroom ZIP. Export any existing work before uninstalling a build with a different debug certificate.
+
+## Using the editor
+
+- The folder icon reveals folders and tags. Search includes titles, typed notes, extracted PDF text, indexed handwriting and OCR. Tap the title for pin, tags, folders, duplicate and trash. Tap a trashed note to restore it.
+- Tap a pen twice for the complete collection and width settings. Drag with two fingers to pan, pinch to zoom, or choose Pan to scroll with one finger. A stylus button or eraser end temporarily erases. Lasso then drag, recolor, rotate or duplicate.
+- Open or append PDFs from Import. Use PDF text & forms to select source words, follow supported links and fill fields. The page count opens thumbnails, bookmarks and reordering. Export writes a separate PDF with flattened marks. Use Export → Drag a copy to prepare the page, then long-press and drag it to another app. Signatures are visual marks.
+- Split view keeps two pages open with separate zoom. A tap changes the active page. The divider moves. Split view collapses below 690 dp.
+- The microphone starts and stops recording. After stopping, tap a stroke with Pan to play from that point. Recording and transcription are separate actions.
+- More → Assistant supports on-device translation and optionally a user-selected provider. Supply a model ID and your own key inside AI settings. Cloud requests require Send. A photo of a selection only contains the selected objects. For content printed on the PDF use a page image or extracted text. Open a saved formula with Pan to edit its LaTeX.
+- Keyboard shortcuts include Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y, Ctrl+N, Ctrl+P for pen, Ctrl+E for eraser, Ctrl+= and Ctrl+−.
+
+## Build
+
+Use JDK 17, Android SDK Platform 36, build-tools 35.0.0 and ANDROID_HOME. The first build requires Google Maven and Maven Central. The Gradle 8.13 wrapper includes a checksum.
 
 ```sh
 ./gradlew ktlintCheck test :app:lintLocalDebug :app:lintLabDebug :app:assembleDebug :app:runtimeInventory
 python3 tools/licenses.py
 python3 tools/verify_apks.py
 python3 -m pip install -r spikes/pdf/requirements.txt
-python3 spikes/pdf/roundtrip.py
-python3 spikes/pdf/forms.py
+python3 tools/check_pdf.py
+./gradlew :app:bundleLabRelease :app:bundleLocalRelease
 ```
 
-Use Python 3.12 on Linux in a virtual environment for the isolated host PDF tests. Run ./gradlew ktlintFormat to apply Kotlin formatting. In Android Studio, select app/localDebug or app/labDebug. Change productName in gradle.properties to an alphanumeric name before shipping to derive both launcher label and app ID. Changing a published app ID would create a different app.
+On Windows use gradlew.bat. Debug APKs appear in app/build/outputs/apk. Unsigned release bundles appear in app/build/outputs/bundle. See tools/sign_bundle.sh for optional offline signing with a private upload key. No signing credentials are included.
 
-| Output | Local path |
-|---|---|
-| Local | app/build/outputs/apk/local/debug/app-local-debug.apk |
-| Lab | app/build/outputs/apk/lab/debug/app-lab-debug.apk |
-| Lint | app/build/reports/ |
-| Unit test XML | core/recognition/build/test-results/ and feature/settings/build/test-results/ |
-| PDF spike | spikes/pdf/result.json |
+The private source archive includes a Git history bundle. To use the existing GitHub repository, extract the project and copy its contents into a local checkout, including .github, preserving the checkout's .git directory. Leave the history bundle outside the checkout. The project root contains gradlew and settings.gradle.kts. No remote was modified.
 
-The Actions workflow is ready for a private repository. It uploads both debug APKs, lint, test results and the runtime inventory under inkroom-debug for seven days. No remote was configured. The local source archive includes a Git bundle for history. To restore a working checkout with history, run `git clone Inkroom-history.bundle Inkroom-work` from the extracted directory.
-
-## Module boundaries
-
-app wires build variants. core:ui owns Material 3 tokens and design studies. core:ink draws pressure strokes and passes sampled coordinates to core:recognition contracts. feature:settings owns device readouts and the trial UI. core:pdf, core:data, core:ai, feature:library, feature:editor, feature:signing, feature:audio and feature:search are buildable module shells reserved for the agreed phases.
-
-Consult [PLAN.md](PLAN.md), [DECISIONS.md](DECISIONS.md), [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) and [CHANGELOG.md](CHANGELOG.md). The product specification is preserved in [SPEC.md](SPEC.md).
+See PLAN.md for remaining gaps, VERIFICATION.md for measured results and DEVICE_TEST.md for the tablet checks.

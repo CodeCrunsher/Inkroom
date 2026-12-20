@@ -43,7 +43,7 @@ fun DeviceSettings(activity: Activity, name: String, metrics: Metrics, services:
                         trailingContent = { Text("›") }
                     )
                 }
-                SectionLabel("Phase 0  /  Device diagnostics")
+                SectionLabel("Device diagnostics")
                 Text("The writing pad is temporary. It does not save notes or recordings.")
                 if (services.handwriting != null) {
                     Text("This Lab build includes Google ML Kit. Google may receive SDK diagnostics. Downloading the English model requires Wi-Fi. Recognition runs on this device.", Modifier.padding(top = 12.dp))

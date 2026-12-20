@@ -68,6 +68,7 @@ androidx.customview:customview-poolingcontainer | 1.0.0 | Both | [The Apache Sof
 androidx.drawerlayout:drawerlayout | 1.0.0 | lab | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt)
 androidx.emoji2:emoji2 | 1.4.0 | Both | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt)
 androidx.emoji2:emoji2-views-helper | 1.4.0 | lab | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt)
+androidx.exifinterface:exifinterface | 1.0.0 | lab | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt)
 androidx.fragment:fragment | 1.5.7 | Both | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt)
 androidx.fragment:fragment-ktx | 1.5.7 | Both | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt)
 androidx.graphics:graphics-core | 1.0.4 | Both | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt)
@@ -123,8 +124,12 @@ androidx.savedstate:savedstate-android | 1.3.3 | Both | [The Apache Software Lic
 androidx.savedstate:savedstate-compose | 1.3.3 | Both | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt)
 androidx.savedstate:savedstate-compose-android | 1.3.3 | Both | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt)
 androidx.savedstate:savedstate-ktx | 1.3.3 | Both | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt)
-androidx.sqlite:sqlite | 2.1.0 | lab | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt)
-androidx.sqlite:sqlite-framework | 2.1.0 | lab | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt)
+androidx.sqlite:sqlite | 2.6.2 | Both | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt)
+androidx.sqlite:sqlite-android | 2.6.2 | Both | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt)
+androidx.sqlite:sqlite-bundled | 2.6.2 | Both | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt)
+androidx.sqlite:sqlite-bundled-android | 2.6.2 | Both | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt)
+androidx.sqlite:sqlite-framework | 2.6.2 | lab | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt)
+androidx.sqlite:sqlite-framework-android | 2.6.2 | lab | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt)
 androidx.startup:startup-runtime | 1.1.1 | Both | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt)
 androidx.test.espresso:espresso-idling-resource | 3.5.0 | Both | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt)
 androidx.tracing:tracing | 1.2.0 | Both | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt)
@@ -142,7 +147,11 @@ com.google.android.datatransport:transport-backend-cct | 2.3.3 | lab | [The Apac
 com.google.android.datatransport:transport-runtime | 2.2.6 | lab | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt)
 com.google.android.gms:play-services-base | 18.5.0 | lab | [Android Software Development Kit License](https://developer.android.com/studio/terms.html)
 com.google.android.gms:play-services-basement | 18.9.0 | lab | [Android Software Development Kit License](https://developer.android.com/studio/terms.html)
+com.google.android.gms:play-services-mlkit-document-scanner | 16.0.0 | lab | [ML Kit Terms of Service](https://developers.google.com/ml-kit/terms)
+com.google.android.gms:play-services-mlkit-text-recognition | 19.0.1 | lab | [ML Kit Terms of Service](https://developers.google.com/ml-kit/terms)
+com.google.android.gms:play-services-mlkit-text-recognition-common | 19.1.0 | lab | [ML Kit Terms of Service](https://developers.google.com/ml-kit/terms)
 com.google.android.gms:play-services-tasks | 18.2.0 | lab | [Android Software Development Kit License](https://developer.android.com/studio/terms.html)
+com.google.android.odml:image | 1.0.0-beta1 | lab | [Android Software Development Kit License](https://developer.android.com/studio/terms.html)
 com.google.code.findbugs:jsr305 | 3.0.2 | lab | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt)
 com.google.errorprone:error_prone_annotations | 2.7.1 | lab | [Apache 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt)
 com.google.firebase:firebase-annotations | 16.0.0 | lab | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt)
@@ -160,9 +169,18 @@ com.google.mlkit:digital-ink-recognition | 19.0.0 | lab | [ML Kit Terms of Servi
 com.google.mlkit:genai-common | 1.0.0 | lab | [ML Kit Terms of Service](https://developers.google.com/ml-kit/terms)
 com.google.mlkit:genai-prompt | 1.0.0 | lab | [ML Kit Terms of Service](https://developers.google.com/ml-kit/terms)
 com.google.mlkit:genai-schema | 1.0.0 | lab | [Android Software Development Kit License](https://developer.android.com/studio/terms.html)
+com.google.mlkit:text-recognition | 16.0.1 | lab | [ML Kit Terms of Service](https://developers.google.com/ml-kit/terms)
+com.google.mlkit:text-recognition-bundled-common | 17.0.0 | lab | [ML Kit Terms of Service](https://developers.google.com/ml-kit/terms)
+com.google.mlkit:translate | 17.0.3 | lab | [ML Kit Terms of Service](https://developers.google.com/ml-kit/terms)
+com.google.mlkit:vision-common | 17.3.0 | lab | [ML Kit Terms of Service](https://developers.google.com/ml-kit/terms)
+com.google.mlkit:vision-interfaces | 16.3.0 | lab | [ML Kit Terms of Service](https://developers.google.com/ml-kit/terms)
 com.squareup.okhttp3:okhttp | 3.12.1 | lab | [Apache 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt)
 com.squareup.okio:okio | 2.0.0 | lab | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt)
+com.tom-roush:pdfbox-android | 2.0.27.0 | Both | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt)
 javax.inject:javax.inject | 1 | lab | [The Apache Software License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt)
+org.bouncycastle:bcpkix-jdk15to18 | 1.72 | Both | [Bouncy Castle Licence](http://www.bouncycastle.org/licence.html)
+org.bouncycastle:bcprov-jdk15to18 | 1.72 | Both | [Bouncy Castle Licence](http://www.bouncycastle.org/licence.html)
+org.bouncycastle:bcutil-jdk15to18 | 1.72 | Both | [Bouncy Castle Licence](http://www.bouncycastle.org/licence.html)
 org.checkerframework:checker-qual | 3.12.0 | lab | [The MIT License](http://opensource.org/licenses/MIT)
 org.jetbrains:annotations | 23.0.0 | Both | [The Apache Software License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0.txt)
 org.jetbrains.kotlin:kotlin-stdlib | 2.2.21 | Both | [Apache-2.0](http://www.apache.org/licenses/LICENSE-2.0.txt)
@@ -179,6 +197,8 @@ org.jetbrains.kotlinx:kotlinx-serialization-core-jvm | 1.7.3 | Both | [The Apach
 org.jspecify:jspecify | 1.0.0 | Both | [The Apache License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0.txt)
 
 ## Other components
+
+Bundled assets include Caveat from Google Fonts (SIL OFL 1.1, core/ui/src/main/assets/OFL.txt) and KaTeX 0.16.27 with its packaged math fonts (MIT, app/src/main/assets/math/LICENSE). AndroidX SQLite bundled JVM 2.6.2 supplies test-only host libraries under Apache-2.0.
 
 Gradle wrapper, Kotlin, Android Gradle Plugin and ktlint are build tools under Apache-2.0. Unit tests use JUnit 4 (EPL-1.0) and Hamcrest (BSD). They are not in either APK.
 

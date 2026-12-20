@@ -35,3 +35,10 @@ inknativeloader = { module = "androidx.ink:ink-nativeloader", version.ref = "ink
 inkrendering = { module = "androidx.ink:ink-rendering", version.ref = "ink" }
 inkstorage = { module = "androidx.ink:ink-storage", version.ref = "ink" }
 inkstrokes = { module = "androidx.ink:ink-strokes", version.ref = "ink" }
+pdfbox = { module = "com.tom-roush:pdfbox-android", version = "2.0.27.0" }
+sqlite = { module = "androidx.sqlite:sqlite-bundled", version = "2.6.2" }
+sqliteHost = { module = "androidx.sqlite:sqlite-bundled-jvm", version = "2.6.2" }
+ocr = { module = "com.google.mlkit:text-recognition", version = "16.0.1" }
+scanner = { module = "com.google.android.gms:play-services-mlkit-document-scanner", version = "16.0.0" }
+translate = { module = "com.google.mlkit:translate", version = "17.0.3" }
+robolectric = { module = "org.robolectric:robolectric", version = "4.16.1" }

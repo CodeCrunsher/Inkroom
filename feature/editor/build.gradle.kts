@@ -11,3 +11,4 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
+dependencies { api(project(":core:data")); api(project(":core:ink")); api(project(":core:pdf")); api(libs.coroutines) }
