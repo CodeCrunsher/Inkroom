@@ -20,6 +20,8 @@ jobs:
         run: sdkmanager "platforms;android-36" "build-tools;35.0.0"
       - name: Test, lint and assemble
         run: ./gradlew ktlintCheck test :app:lintLocalDebug :app:lintLabDebug :app:assembleDebug :app:runtimeInventory
+      - name: Verify both APKs
+        run: python tools/verify_apks.py
       - name: Check resolved licenses
         run: python tools/licenses.py && git diff --exit-code -- THIRD_PARTY_LICENSES.md
       - name: PDFium fixture suite
