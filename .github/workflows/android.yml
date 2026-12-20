@@ -28,6 +28,7 @@ jobs:
         run: |
           python -m pip install -r spikes/pdf/requirements.txt
           timeout 240 python spikes/pdf/roundtrip.py > pdf-results.json
+          timeout 60 python spikes/pdf/forms.py
       - uses: actions/upload-artifact@v4
         with:
           name: inkroom-debug

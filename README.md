@@ -19,6 +19,7 @@ python3 tools/licenses.py
 python3 tools/verify_apks.py
 python3 -m pip install -r spikes/pdf/requirements.txt
 python3 spikes/pdf/roundtrip.py
+python3 spikes/pdf/forms.py
 ```
 
 Use Python 3.12 on Linux in a virtual environment for the isolated host PDF tests. Run ./gradlew ktlintFormat to apply Kotlin formatting. In Android Studio, select app/localDebug or app/labDebug. Change productName in gradle.properties to an alphanumeric name before shipping to derive both launcher label and app ID. Changing a published app ID would create a different app.
