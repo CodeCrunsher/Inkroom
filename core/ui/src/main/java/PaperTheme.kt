@@ -32,15 +32,30 @@ fun PaperTheme(dark: Boolean = isSystemInDarkTheme(), dynamic: Boolean = false, 
     val colors = when {
         dynamic && Build.VERSION.SDK_INT >= 31 -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         dark -> darkColorScheme(primary = Color(0xFF9DDECD), background = Color(0xFF101A1B), surface = Color(0xFF172526))
-        else -> lightColorScheme(primary = Paper.jade, onPrimary = Color.White, background = Paper.linen,
-            surface = Paper.sheet, onSurface = Paper.ink, onBackground = Paper.ink, secondaryContainer = Paper.mint)
+        else -> lightColorScheme(
+            primary = Paper.jade,
+            onPrimary = Color.White,
+            background = Paper.linen,
+            surface = Paper.sheet,
+            onSurface = Paper.ink,
+            onBackground = Paper.ink,
+            secondaryContainer = Paper.mint
+        )
     }
-    MaterialTheme(colorScheme = colors, typography = Typography(headlineLarge = Paper.title),
-        shapes = Shapes(large = Paper.corner), content = content)
+    MaterialTheme(
+        colorScheme = colors,
+        typography = Typography(headlineLarge = Paper.title),
+        shapes = Shapes(large = Paper.corner),
+        content = content
+    )
 }
 
 @Composable
 fun SectionLabel(text: String) {
-    Text(text, Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.primary,
-        style = MaterialTheme.typography.titleMedium)
+    Text(
+        text,
+        Modifier.padding(vertical = 8.dp),
+        color = MaterialTheme.colorScheme.primary,
+        style = MaterialTheme.typography.titleMedium
+    )
 }

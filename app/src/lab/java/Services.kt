@@ -10,12 +10,12 @@ import com.google.mlkit.vision.digitalink.recognition.DigitalInkRecognitionModel
 import com.google.mlkit.vision.digitalink.recognition.DigitalInkRecognitionModelIdentifier
 import com.google.mlkit.vision.digitalink.recognition.DigitalInkRecognizerOptions
 import com.google.mlkit.vision.digitalink.recognition.Ink
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import studio.paper.core.recognition.DeviceServices
 import studio.paper.core.recognition.HandwritingRecognizer
 import studio.paper.core.recognition.Writing
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 
 private suspend fun <T> Task<T>.resultAsync(): T = suspendCancellableCoroutine { continuation ->
     addOnSuccessListener { continuation.resume(it) }

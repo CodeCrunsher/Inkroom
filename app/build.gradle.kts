@@ -43,3 +43,20 @@ dependencies {
     "labImplementation"(libs.nano)
     debugImplementation(libs.tooling)
 }
+
+tasks.register("runtimeInventory") {
+    val target = layout.buildDirectory.file("runtime.tsv")
+    doLast {
+        val rows = listOf("local", "lab").flatMap { flavor ->
+            configurations.getByName(flavor + "DebugRuntimeClasspath")
+                .incoming.resolutionResult.allComponents.mapNotNull { dependency ->
+                    val coordinate = dependency.id as? org.gradle.api.artifacts.component.ModuleComponentIdentifier
+                    coordinate?.let { listOf(flavor, it.group, it.module, it.version).joinToString("\t") }
+                }
+        }
+        target.get().asFile.apply {
+            parentFile.mkdirs()
+            writeText(rows.sorted().joinToString("\n"))
+        }
+    }
+}

@@ -51,8 +51,11 @@ class Metrics {
                 low = minOf(pressure, low)
             }
             if (event.eventTime - measurement > 75 || action != MotionEvent.ACTION_MOVE) {
-                val tilt = if (event.device?.getMotionRange(MotionEvent.AXIS_TILT) == null) "unreported"
-                    else "%.1f°".format(Math.toDegrees(event.getAxisValue(MotionEvent.AXIS_TILT, i).toDouble()))
+                val tilt = if (event.device?.getMotionRange(MotionEvent.AXIS_TILT) == null) {
+                    "unreported"
+                } else {
+                    "%.1f°".format(Math.toDegrees(event.getAxisValue(MotionEvent.AXIS_TILT, i).toDouble()))
+                }
                 latest = "Pressure %.3f  ·  Tilt %s  ·  Button %s".format(event.getPressure(i), tilt, if (barrel) "down" else "up")
                 measurement = event.eventTime
             }
@@ -81,8 +84,13 @@ class Metrics {
         appendLine("Hover ${flag(hovered)}   ·   Barrel ${flag(pressed)}")
         appendLine(latest)
         if (low <= high) appendLine("Contact range %.3f – %.3f".format(low, high))
-        append(if (Build.VERSION.SDK_INT < 24) "Frame metrics require API 24"
-            else percentile95(times)?.let { "Frame p95 %.2f ms · %d frames · %d missed reports".format(it, times.size, missed) }
-                ?: "Frame p95 · write with a stylus to measure")
+        append(
+            if (Build.VERSION.SDK_INT < 24) {
+                "Frame metrics require API 24"
+            } else {
+                percentile95(times)?.let { "Frame p95 %.2f ms · %d frames · %d missed reports".format(it, times.size, missed) }
+                    ?: "Frame p95 · write with a stylus to measure"
+            }
+        )
     }
 }

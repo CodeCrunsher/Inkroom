@@ -37,9 +37,11 @@ fun DeviceSettings(activity: Activity, name: String, metrics: Metrics, services:
             Spacer(Modifier.height(Paper.gap))
             if (!about) {
                 Surface(onClick = { about = true }, shape = Paper.corner, modifier = Modifier.fillMaxWidth()) {
-                    ListItem(headlineContent = { Text("About device") },
+                    ListItem(
+                        headlineContent = { Text("About device") },
                         supportingContent = { Text("Check your display, pen and handwriting support") },
-                        trailingContent = { Text("›") })
+                        trailingContent = { Text("›") }
+                    )
                 }
                 SectionLabel("Phase 0  /  Device diagnostics")
                 Text("The writing pad is temporary. It does not save notes or recordings.")
@@ -56,7 +58,10 @@ fun DeviceSettings(activity: Activity, name: String, metrics: Metrics, services:
                         Column(Modifier.weight(1.4f).verticalScroll(rememberScrollState())) { pad() }
                     }
                 } else {
-                    Column(Modifier.verticalScroll(rememberScrollState())) { info(); pad() }
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        info()
+                        pad()
+                    }
                 }
             }
         }
@@ -67,6 +72,7 @@ fun DeviceSettings(activity: Activity, name: String, metrics: Metrics, services:
 private fun About(activity: Activity, metrics: Metrics, services: DeviceServices) {
     val config = LocalConfiguration.current
     val dm = activity.resources.displayMetrics
+
     @Suppress("DEPRECATION")
     val display = activity.windowManager.defaultDisplay
     var report by remember { mutableStateOf(metrics.report()) }
@@ -103,8 +109,11 @@ private fun About(activity: Activity, metrics: Metrics, services: DeviceServices
     Text("%.1f Hz  ·  %.2f ms per frame".format(rate, 1000f / rate.coerceAtLeast(1f)))
     SectionLabel("Pen signals")
     Text(report)
-    Text("A dash means no event has been observed yet. Frame time measures app drawing, not tip latency.",
-        style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 8.dp))
+    Text(
+        "A dash means no event has been observed yet. Frame time measures app drawing, not tip latency.",
+        style = MaterialTheme.typography.bodySmall,
+        modifier = Modifier.padding(vertical = 8.dp)
+    )
     SectionLabel("Gemini Nano  /  Prompt API")
     Text(nano)
     if (services.handwriting != null) TextButton(onClick = { attempt++ }) { Text("Check again") }
@@ -121,7 +130,10 @@ private fun WritingTest(engine: HandwritingRecognizer?) {
     var message by remember { mutableStateOf("Checking English model…") }
     val trials = remember { mutableStateListOf<Trial>() }
     val scope = rememberCoroutineScope()
-    fun clear() { reset++; writing = emptyList() }
+    fun clear() {
+        reset++
+        writing = emptyList()
+    }
     fun runTest(pending: String, action: suspend () -> String) {
         busy = true
         message = pending
@@ -140,15 +152,22 @@ private fun WritingTest(engine: HandwritingRecognizer?) {
         }
     }
     fun check() {
-        if (engine != null) runTest("Checking model…") {
-            ready = engine.ready()
-            if (ready) "English (US) ready offline" else "English (US) not installed"
+        if (engine != null) {
+            runTest("Checking model…") {
+                ready = engine.ready()
+                if (ready) "English (US) ready offline" else "English (US) not installed"
+            }
         }
     }
     LaunchedEffect(engine) { check() }
     SectionLabel("Pressure pen  /  ${writing.size} strokes")
-    Text(if (engine == null) "Draw loops, vary pressure, then hover and press the side button."
-        else prompts.getOrNull(trials.size)?.let { "Write sample ${trials.size + 1} of ${prompts.size}     $it" } ?: "Sample set complete")
+    Text(
+        if (engine == null) {
+            "Draw loops, vary pressure, then hover and press the side button."
+        } else {
+            prompts.getOrNull(trials.size)?.let { "Write sample ${trials.size + 1} of ${prompts.size}     $it" } ?: "Sample set complete"
+        }
+    )
     Spacer(Modifier.height(12.dp))
     ProbePad(Modifier.fillMaxWidth().height(238.dp), stylusOnly, reset) { writing = it }
     Row {
@@ -181,7 +200,11 @@ private fun WritingTest(engine: HandwritingRecognizer?) {
         if (trials.isNotEmpty()) {
             Text("Exact ${trials.count { it.exact }}/${trials.size}   ·   Normalized ${trials.count { it.normalized }}/${trials.size}")
             trials.filterNot { it.exact }.forEach { Text("${it.prompt} → ${it.output}") }
-            TextButton(enabled = !busy, onClick = { trials.clear(); clear(); check() }) { Text("Start again") }
+            TextButton(enabled = !busy, onClick = {
+                trials.clear()
+                clear()
+                check()
+            }) { Text("Start again") }
         }
     }
     Spacer(Modifier.height(32.dp))

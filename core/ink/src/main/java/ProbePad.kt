@@ -32,16 +32,18 @@ fun ProbePad(modifier: Modifier, stylusOnly: Boolean, reset: Int, update: (Writi
     val dry = remember(reset) { mutableStateListOf<Stroke>() }
     val points = remember(reset) { mutableListOf<List<Point>>() }
 
-    Box(modifier.clipToBounds().background(Color(0xFFFFFEF9))
-        .semantics { contentDescription = "Temporary handwriting test area" }
-        .pointerInput(stylusOnly) {
-            awaitPointerEventScope {
-                while (true) {
-                    val event = awaitPointerEvent(PointerEventPass.Initial)
-                    if (stylusOnly) event.changes.filter { it.type != PointerType.Stylus }.forEach { it.consume() }
+    Box(
+        modifier.clipToBounds().background(Color(0xFFFFFEF9))
+            .semantics { contentDescription = "Temporary handwriting test area" }
+            .pointerInput(stylusOnly) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        if (stylusOnly) event.changes.filter { it.type != PointerType.Stylus }.forEach { it.consume() }
+                    }
                 }
             }
-        }) {
+    ) {
         Canvas(Modifier.fillMaxSize()) {
             dry.forEach { renderer.draw(drawContext.canvas.nativeCanvas, it, identity) }
         }
@@ -51,10 +53,12 @@ fun ProbePad(modifier: Modifier, stylusOnly: Boolean, reset: Int, update: (Writi
                 val batch = stroke.inputs
                 val start = maxOf(SystemClock.uptimeMillis() - batch.getDurationMillis(), (points.lastOrNull()?.lastOrNull()?.timeMs ?: 0) + 1)
                 if (batch.size > 0) {
-                    points.add(List(batch.size) { index ->
-                        val point = batch[index]
-                        Point(point.x, point.y, start + point.elapsedTimeMillis)
-                    })
+                    points.add(
+                        List(batch.size) { index ->
+                            val point = batch[index]
+                            Point(point.x, point.y, start + point.elapsedTimeMillis)
+                        }
+                    )
                 }
             }
             update(points.toList())
