@@ -1,0 +1,39 @@
+name: Android
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Android components
+        run: sdkmanager "platforms;android-36" "build-tools;35.0.0"
+      - name: Test, lint and assemble
+        run: ./gradlew ktlintCheck test :app:lintLocalDebug :app:lintLabDebug :app:assembleDebug :app:runtimeInventory
+      - name: Check resolved licenses
+        run: python tools/licenses.py && git diff --exit-code -- THIRD_PARTY_LICENSES.md
+      - name: PDFium fixture suite
+        run: |
+          python -m pip install -r spikes/pdf/requirements.txt
+          timeout 240 python spikes/pdf/roundtrip.py > pdf-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: inkroom-debug
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            app/build/outputs/apk/*/debug/*.apk
+            app/build/reports/lint-results-*.html
+            **/build/test-results/**/*.xml
+            pdf-results.json
+            THIRD_PARTY_LICENSES.md
