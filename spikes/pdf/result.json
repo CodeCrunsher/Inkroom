@@ -1,0 +1,43 @@
+{
+  "pdfium": "153.0.7999.0",
+  "cases": [
+    {
+      "fixture": "scan",
+      "pages": 1,
+      "delta_bytes": 48,
+      "golden_diff_pixels": 42
+    },
+    {
+      "fixture": "500-pages",
+      "pages": 500,
+      "delta_bytes": -11363,
+      "golden_diff_pixels": 46
+    },
+    {
+      "fixture": "form",
+      "pages": 1,
+      "delta_bytes": -296,
+      "golden_diff_pixels": 46
+    },
+    {
+      "fixture": "password",
+      "pages": 1,
+      "delta_bytes": 251,
+      "golden_diff_pixels": 46
+    },
+    {
+      "fixture": "subset-font",
+      "pages": 1,
+      "delta_bytes": 131,
+      "golden_diff_pixels": 46
+    },
+    {
+      "fixture": "300-scans",
+      "pages": 300,
+      "delta_bytes": -11821,
+      "golden_diff_pixels": 42
+    }
+  ],
+  "malformed_rejected": true,
+  "host_peak_rss_kib": 116724
+}
