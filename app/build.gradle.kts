@@ -77,3 +77,11 @@ tasks.register("runtimeInventory") {
     }
 }
 android.testOptions.unitTests.isIncludeAndroidResources = true
+
+tasks.withType<Test>().configureEach {
+    maxHeapSize = "2100m"
+    System.getenv("ROBO_SDK")?.let {
+        systemProperty("robolectric.dependency.dir", it)
+        systemProperty("robolectric.offline", "true")
+    }
+}
