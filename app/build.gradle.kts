@@ -16,6 +16,7 @@ android {
         versionCode = 2
         versionName = "0.5.0-dev"
         resValue("string", "app_name", product)
+        resValue("string", "app_package", "studio." + product.lowercase())
     }
     flavorDimensions += "services"
     productFlavors {
@@ -23,10 +24,12 @@ android {
         create("lab") {
             dimension = "services"
             applicationIdSuffix = ".lab"
+            resValue("string", "app_package", "studio." + product.lowercase() + ".lab")
             minSdk = 26
             resValue("string", "app_name", "$product Lab")
         }
     }
+    packaging.jniLibs.useLegacyPackaging = true
     buildFeatures { compose = true; resValues = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

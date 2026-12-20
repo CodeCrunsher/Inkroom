@@ -17,7 +17,7 @@ import studio.paper.core.recognition.DeviceServices
 import studio.paper.core.recognition.HandwritingRecognizer
 import studio.paper.core.recognition.Writing
 
-private suspend fun <T> Task<T>.resultAsync(): T = suspendCancellableCoroutine { continuation ->
+internal suspend fun <T> Task<T>.resultAsync(): T = suspendCancellableCoroutine { continuation ->
     addOnSuccessListener { continuation.resume(it) }
     addOnFailureListener { continuation.resumeWithException(it) }
     addOnCanceledListener { continuation.cancel() }
@@ -48,14 +48,21 @@ object Services : DeviceServices, HandwritingRecognizer {
         manager.download(model, DownloadConditions.Builder().requireWifi().build()).resultAsync()
     }
 
-    override suspend fun recognize(strokes: Writing): String {
+    private val shape by lazy { DigitalInkRecognitionModel.builder(DigitalInkRecognitionModelIdentifier.SHAPES).build() }
+    private val gesture by lazy { DigitalInkRecognitionModel.builder(DigitalInkRecognitionModelIdentifier.EN_US_GESTURE).build() }
+    suspend fun installGestures(){
+        for(item in listOf(shape,gesture)) manager.download(item,DownloadConditions.Builder().requireWifi().build()).resultAsync()
+    }
+    suspend fun classify(writing:Writing,isShape:Boolean)=process(writing,if(isShape)shape else gesture)
+    override suspend fun recognize(strokes: Writing):String=process(strokes,model)
+    private suspend fun process(strokes: Writing,engine:DigitalInkRecognitionModel): String {
         val sample = Ink.builder()
         strokes.forEach { line ->
             val path = Ink.Stroke.builder()
             line.forEach { path.addPoint(Ink.Point.create(it.x, it.y, it.timeMs)) }
             sample.addStroke(path.build())
         }
-        val client = DigitalInkRecognition.getClient(DigitalInkRecognizerOptions.builder(model).build())
+        val client = DigitalInkRecognition.getClient(DigitalInkRecognizerOptions.builder(engine).build())
         return try {
             client.recognize(sample.build()).resultAsync().candidates.firstOrNull()?.text.orEmpty()
         } finally {
