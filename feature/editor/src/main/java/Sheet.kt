@@ -119,6 +119,7 @@ class Sheet(context:Context,val vault:Vault):FrameLayout(context){
  var tools=ToolState()
  var selected=setOf<String>()
  var hits=listOf<Box>()
+ var onWriting:()->Unit={}
  var commit:(List<Mark>,Mark?)->Unit={_,_->}
  var select:(Set<String>)->Unit={}
  var tap:(Dot)->Unit={}
@@ -140,6 +141,7 @@ class Sheet(context:Context,val vault:Vault):FrameLayout(context){
  private var moving=false
  private var pinching=false
  private var lastDist=0f
+ private var startX=0f;private var startY=0f
  private var midX=0f
  private var midY=0f
  private var hover:Dot?=null
@@ -191,7 +193,7 @@ class Sheet(context:Context,val vault:Vault):FrameLayout(context){
   val pageHeight=if(sideways)1000f else h
   val unit=width/pageWidth*zoom
   dx=dx.coerceIn(-width*(zoom-1)/2,width*(zoom-1)/2)
-  dy=dy.coerceIn(min(0f,height-pageHeight*unit),0f)
+  dy=dy.coerceIn(min(0f,height-pageHeight*unit-84*resources.displayMetrics.density),0f)
   main.reset();main.setTranslate(-500f,-h/2);main.postRotate(p.rotation.toFloat());main.postScale(unit,unit)
   main.postTranslate(width/2f+dx,pageHeight*unit/2+dy);main.invert(inverse)
   c.save();c.concat(main)
@@ -258,9 +260,10 @@ class Sheet(context:Context,val vault:Vault):FrameLayout(context){
     else->tools.kind
    }
    val p=point(e.getX(i),e.getY(i))
+   if(gesture==Tool.Scribble)onWriting()
    moving=gesture==Tool.Lasso&&page.marks.any{it.id in selected&&it.box.contains(p.x,p.y,24f)}
    tape.add(p.copy(t=e.eventTime,pressure=e.getPressure(i),tilt=e.getAxisValue(MotionEvent.AXIS_TILT,i)))
-   midX=e.getX(i);midY=e.getY(i)
+   startX=e.getX(i);startY=e.getY(i);midX=startX;midY=startY
    if(gesture in listOf(Tool.Pen,Tool.Fountain,Tool.Fine,Tool.Brush,Tool.Scribble,Tool.Dash)){
     wetId=runCatching{wet?.startStroke(e,pointer,brush(gesture,tools.color,tools.width),inverse)}.getOrNull()
    }
@@ -304,8 +307,8 @@ class Sheet(context:Context,val vault:Vault):FrameLayout(context){
      val picked=if(tape.size<4)listOfNotNull(marks.lastOrNull{it.box.contains(p.x,p.y,12f)})else marks.filter{m->inPolygon(Dot(m.box.cx,m.box.cy),tape)||m.dots.any{inPolygon(it,tape)}}
      select(picked.map{it.id}.toSet())
     }
-    gesture==Tool.Hand->{if(tape.size<5||distance(tape.first(),p)<4)tap(p)}
-    gesture==Tool.Text||gesture==Tool.Sticky||gesture==Tool.Check||gesture==Tool.Heading||gesture==Tool.Link||gesture==Tool.Table->tap(p)
+    gesture==Tool.Hand->{if((stylus||!tools.stylus||tools.kind==Tool.Hand)&&hypot(x-startX,y-startY)<12*resources.displayMetrics.density)tap(p)}
+    gesture==Tool.Text||gesture==Tool.Sticky||gesture==Tool.Check||gesture==Tool.Heading||gesture==Tool.HandText||gesture==Tool.Link||gesture==Tool.Table->tap(p)
     gesture in drawing||gesture in shapes->{val m=preview();commit(marks+m,m)}
    }
    clear()

@@ -59,3 +59,40 @@ fun firstNote():Book {
  words(85,1140,"○   Look at a cross section under a lens",36)
  return Book("Lemon study",listOf(Page(marks=marks)),folder="Sketchbook",tags="botany",pinned=true)
 }
+fun starterPages():List<Book>{
+ val gray=0xff696a70.toInt()
+ val blue=0xff294eaa.toInt()
+ val forest=0xff216448.toInt()
+ val yellow=0xffffc94a.toInt()
+ fun title(s:String)=Mark(Tool.Heading,listOf(Dot(69f,72f)),size=52f,text=s)
+ fun text(s:String,y:Int,color:Int=gray,x:Int=72,size:Float=28f)=Mark(Tool.Text,listOf(Dot(x.toFloat(),y.toFloat())),color,size,s)
+ fun line(y:Int,color:Int=0xffd7d8dd.toInt())=Mark(Tool.Line,listOf(Dot(72f,y.toFloat()),Dot(927f,y.toFloat())),color,2f)
+ val week=buildList{
+  add(title("Week of"));add(Mark(Tool.Line,listOf(Dot(316f,127f),Dot(740f,127f)),blue,3f))
+  listOf("Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday").forEachIndexed{i,day->
+   add(line(186+i*166));add(text(day,200+i*166,if(i>4)forest else blue))
+  }
+ }
+ val meeting=buildList{
+  add(title("Meeting notes"));add(text("Date",92,gray,670))
+  for((name,y) in listOf("Agenda" to 194,"Decisions" to 580,"Follow-up" to 954)){
+   add(text(name,y,forest));add(line(y+49))
+  }
+  repeat(3){i->add(Mark(Tool.Check,listOf(Dot(75f,1048f+i*85)),size=32f,text="☐  "));add(line(1096+i*85))}
+ }
+ val guide=buildList{
+  add(title("Writing in Inkroom"))
+  listOf("Pen tray" to "Tap a pen to write. Tap it again for width, color and more tips.",
+  "Handwriting" to "In Lab, tap the squiggle and download English on Wi-Fi.\nWrite, then pause. Undo brings your pen strokes back.",
+  "Move and edit" to "Loop the lasso around ink or text, then drag your selection.\nTap a color to change it. Pan lets you tap text to edit.",
+  "Navigate" to "Use two fingers to zoom or move the page. The corners\nicon hides the toolbar. Tap the title to rename a note.",
+  "Keep a copy" to "Export an editable note or back up the library in Settings.\nThe two editions have separate libraries.").forEachIndexed{i,(name,body)->
+   val y=195+i*217
+   add(Mark(Tool.Light,listOf(Dot(73f,y+31f),Dot(74f+name.length*16f,y+31f)),yellow,23f))
+   add(text(name,y,blue,size=32f));add(text(body,y+64,size=26f))
+  }
+ }
+ return listOf(firstNote(),Book("Writing in Inkroom",listOf(Page(marks=guide)),folder="Notes"),
+ Book("Weekly planner",listOf(Page(marks=week)),folder="Templates"),Book("Meeting notes",listOf(Page(marks=meeting)),folder="Templates"))
+ .mapIndexed{i,b->b.copy(modified=now()-i*1000)}
+}

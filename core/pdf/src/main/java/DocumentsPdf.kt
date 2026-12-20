@@ -22,7 +22,7 @@ import java.io.*
 import kotlin.math.*
 
 fun sampleImage(file:File,max:Int=1800):Bitmap {
- val opts=BitmapFactory.Options().apply{inJustDecodeBounds=true}
+ val opts=BitmapFactory.Options().apply{inJustDecodeBounds=true;inSampleSize=1}
  BitmapFactory.decodeFile(file.path,opts)
  require(opts.outWidth>0&&opts.outHeight>0)
  while(maxOf(opts.outWidth,opts.outHeight)/opts.inSampleSize>max)opts.inSampleSize*=2
@@ -135,6 +135,19 @@ private fun drawPdfMark(v:Vault,d:PDDocument,c:PDPageContentStream,m:Mark) {
    if(m.tool==Tool.Sticky){c.setNonStrokingColor(255,238,154);c.addRect(-10f,-8f,m.box.right-a.x+30,m.box.bottom-a.y+16);c.fill();c.setNonStrokingColor(r,g,blue)}
    val font=if(m.tool==Tool.Heading)PDType1Font.HELVETICA_BOLD else PDType1Font.HELVETICA
    m.text.lines().forEachIndexed{i,line->
+    if(line.isNotEmpty()&&(m.tool==Tool.HandText||runCatching{font.encode(line)}.isFailure)){
+     val paint=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{
+      textSize=2f*s;color=m.color
+      if(m.tool==Tool.HandText)typeface=android.graphics.Typeface.createFromAsset(v.context.assets,"hand.ttf")
+     }
+     val w=ceil(paint.measureText(line)+s).toInt().coerceIn(1,4096)
+     val h=ceil(s*3.1f).toInt().coerceIn(1,1000)
+     val raster=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888)
+     android.graphics.Canvas(raster).drawText(line,s*.25f,s*2.3f,paint)
+     c.drawImage(LosslessFactory.createFromImage(d,raster),-s*.125f,s*(i*1.35f-.15f)+h/2f,w/2f,-h/2f)
+     raster.recycle()
+     return@forEachIndexed
+    }
     c.beginText();c.setFont(font,s)
     c.setTextMatrix(com.tom_roush.pdfbox.util.Matrix(1f,0f,0f,-1f,0f,s*(1+i*1.35f)))
     val plain=line.map{ch->if(runCatching{font.encode(ch.toString())}.isSuccess)ch else '?'}.joinToString("")
@@ -197,4 +210,30 @@ fun exportPdf(v:Vault,pages:List<Page>,out:OutputStream) {
    d.save(out)
   }
  }finally{sources.values.forEach{it.close()}}
+}
+fun pdfSearchPages(v:Vault,hash:String):Map<Int,String> = doc(v,hash).use{source->
+ if(!source.currentAccessPermission.canExtractContent())return@use emptyMap()
+ val result=mutableMapOf<Int,String>()
+ var remaining=8000000
+ val reader=object:PDFTextStripper(){
+  private var buffer=StringBuilder()
+  override fun startPage(page:PDPage){
+   super.startPage(page)
+   buffer=StringBuilder()
+  }
+  override fun writeString(text:String,positions:MutableList<TextPosition>){
+   val limit=minOf(remaining,70000-buffer.length)
+   if(limit>0){val part=text.take(limit);buffer.append(part).append(" ");remaining-=part.length}
+  }
+  override fun endPage(page:PDPage){
+   super.endPage(page)
+   if(buffer.isNotBlank())result[currentPageNo-1]=buffer.toString()
+  }
+ }
+ reader.writeText(source,object:Writer(){
+  override fun write(cbuf:CharArray,off:Int,len:Int)=Unit
+  override fun flush()=Unit
+  override fun close()=Unit
+ })
+ result
 }

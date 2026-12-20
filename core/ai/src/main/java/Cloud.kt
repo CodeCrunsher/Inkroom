@@ -50,7 +50,7 @@ data class Provider(val name:String,val model:String,val endpoint:String=""){
 interface AiProvider {
  suspend fun ask(prompt:String,picture:String?,onText:(String)->Unit):String
 }
-class Cloud(private val target:Provider,private val safe:SafeStore):AiProvider {
+class Cloud(private val target:Provider,private val safe:SafeStore,private val mime:String="image/png"):AiProvider {
  @Volatile private var active:HttpsURLConnection?=null
  fun cancel(){active?.disconnect()}
  override suspend fun ask(prompt:String,picture:String?,onText:(String)->Unit):String=withContext(Dispatchers.IO){
@@ -61,7 +61,7 @@ class Cloud(private val target:Provider,private val safe:SafeStore):AiProvider {
   val gem=target.name=="Gemini";val claude=target.name=="Claude"
   val parts=JSONArray()
   if(picture!=null)parts.put(when{
-   gem->obj("inline_data" to obj("mime_type" to "image/png","data" to picture))
+   gem->obj("inline_data" to obj("mime_type" to mime,"data" to picture))
    claude->obj("type" to "image","source" to obj("type" to "base64","media_type" to "image/png","data" to picture))
    else->obj("type" to "image_url","image_url" to obj("url" to "data:image/png;base64,$picture"))
   })

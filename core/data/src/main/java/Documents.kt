@@ -49,9 +49,9 @@ data class Box(val left:Float,val top:Float,val right:Float,val bottom:Float) {
  fun contains(x:Float,y:Float,pad:Float=0f)=x>=left-pad&&y>=top-pad&&x<=right+pad&&y<=bottom+pad
 }
 data class Page(val id:String=uid(),val paper:String="Blank",val pdf:String="",val number:Int=0,val image:String="",val rotation:Int=0,
- val marks:List<Mark> = emptyList(),val bookmark:Boolean=false,val indexed:String="",val revision:String=uid(),val ratio:Float=1.4142f) {
- fun change(next:List<Mark>)=copy(marks=next,revision=uid())
- val content get()=(marks.joinToString(" "){it.text}+" "+indexed).trim()
+ val marks:List<Mark> = emptyList(),val bookmark:Boolean=false,val indexed:String="",val revision:String=uid(),val ratio:Float=1.4142f,val script:String="") {
+ fun change(next:List<Mark>)=copy(marks=next,revision=uid(),script="")
+ val content get()=(marks.joinToString(" "){it.text}+" "+indexed+" "+script).trim()
 }
 data class Book(val title:String,val pages:List<Page> = listOf(Page()),val id:String=uid(),val folder:String="",val tags:String="",val pinned:Boolean=false,val trash:Boolean=false,val modified:Long=now(),val audio:Map<Long,String> = emptyMap()){
  fun assets()=(pages.flatMap{p->listOf(p.pdf,p.image)+p.marks.map{it.asset}}+audio.values).filter{it.isNotBlank()}.toSet()
@@ -110,7 +110,7 @@ private fun readBook(dir:File):Book {
   val rev=safe(o.getString("revision"))
   val obj=JSONObject(File(dir,"pages/$rev.json").readText())
   val marks=decodeMarks(obj.getJSONArray("marks"),File(dir,"pages/$rev.ink").readBytes())
-  Page(safe(o.getString("id")),o.getString("paper"),o.optString("pdf"),o.optInt("number"),o.optString("image"),o.optInt("rotation"),marks,o.optBoolean("bookmark"),obj.optString("indexed"),rev,o.optDouble("ratio",1.4142).toFloat().coerceIn(.15f,8f))
+  Page(safe(o.getString("id")),o.getString("paper"),o.optString("pdf"),o.optInt("number"),o.optString("image"),o.optInt("rotation"),marks,o.optBoolean("bookmark"),obj.optString("indexed"),rev,o.optDouble("ratio",1.4142).toFloat().coerceIn(.15f,8f),obj.optString("script"))
  }
  require(pages.isNotEmpty()&&pages.size<=5000&&pages.map{it.id}.distinct().size==pages.size)
  return Book(root.getString("title"),pages,safe(root.getString("id")),root.optString("folder"),root.optString("tags"),root.optBoolean("pinned"),root.optBoolean("trash"),root.getLong("modified"),sounds.keys().asSequence().associate{it.toLong() to sounds.getString(it)})
@@ -149,7 +149,7 @@ class Vault(val context:Context){
    val data=File(folder,"${p.revision}.json")
    if(!data.exists()){
     atomic(File(folder,"${p.revision}.ink"),encodeMarks(p.marks))
-    atomic(data,json("marks" to JSONArray(p.marks.map{it.meta()}),"indexed" to p.indexed).toString().toByteArray())
+    atomic(data,json("marks" to JSONArray(p.marks.map{it.meta()}),"indexed" to p.indexed,"script" to p.script).toString().toByteArray())
    }
   }
   atomic(File(dir,"manifest.json"),book.manifest().toString().toByteArray())
@@ -164,14 +164,14 @@ class Vault(val context:Context){
     entry("manifest.json",book.manifest().toString().toByteArray())
     for(p in book.pages.distinctBy{it.revision}){
      entry("pages/${p.revision}.ink",encodeMarks(p.marks))
-     entry("pages/${p.revision}.json",json("marks" to JSONArray(p.marks.map{it.meta()}),"indexed" to p.indexed).toString().toByteArray())
+     entry("pages/${p.revision}.json",json("marks" to JSONArray(p.marks.map{it.meta()}),"indexed" to p.indexed,"script" to p.script).toString().toByteArray())
     }
     hashes.addAll(book.assets())
    }
    for(hash in hashes){z.putNextEntry(ZipEntry("assets/$hash"));asset(hash).inputStream().use{it.copyTo(z)};z.closeEntry()}
   }
  }
- fun restore(input:InputStream):List<Book>{
+ fun restore(input:InputStream,sync:Boolean=false):List<Book>{
   val temp=File(context.cacheDir,uid()).apply{mkdirs()}
   try{
    var remaining=1024L*1024*1024
@@ -184,7 +184,7 @@ class Vault(val context:Context){
      remaining-=f.outputStream().use{copyLimited(z,it,min(remaining,if(e.name.startsWith("assets/"))268435456L else 16777216L))}
     }
    }
-   val books=File(temp,"books").listFiles().orEmpty().map{readBook(it).copy(id=uid(),modified=now(),pages=readBook(it).pages.map{p->p.copy(id=uid())})}
+   val books=File(temp,"books").listFiles().orEmpty().map{readBook(it).let{old->old.copy(id=if(sync)old.id else uid(),modified=if(sync)old.modified else now(),pages=old.pages.map{p->p.copy(id=uid(),revision=uid())})}}
    require(books.isNotEmpty())
    for(hash in books.flatMap{it.assets()}.distinct()){
     val target=asset(hash)
