@@ -11,3 +11,4 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
+dependencies { api(libs.pdfbox); api(project(":core:data")) }

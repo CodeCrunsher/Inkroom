@@ -11,3 +11,4 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
+dependencies { api(libs.sqlite); implementation(project(":core:data")) }

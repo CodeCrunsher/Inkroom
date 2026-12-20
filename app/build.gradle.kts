@@ -13,8 +13,8 @@ android {
         applicationId = "studio." + product.lowercase()
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "0.0.1"
+        versionCode = 2
+        versionName = "0.5.0-dev"
         resValue("string", "app_name", product)
     }
     flavorDimensions += "services"
@@ -38,6 +38,22 @@ dependencies {
     implementation(project(":core:ui"))
     implementation(project(":core:recognition"))
     implementation(libs.activity)
+    implementation(project(":core:data"))
+    implementation(project(":core:pdf"))
+    implementation(project(":core:ai"))
+    implementation(project(":core:ink"))
+    implementation(project(":feature:editor"))
+    implementation(project(":feature:audio"))
+    implementation(project(":feature:library"))
+    implementation(project(":feature:signing"))
+    implementation(project(":feature:search"))
+    implementation(libs.adaptive)
+    implementation(libs.coroutines)
+    "labImplementation"(libs.ocr)
+    "labImplementation"(libs.scanner)
+    "labImplementation"(libs.translate)
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
     implementation(libs.material)
     "labImplementation"(libs.digital)
     "labImplementation"(libs.nano)
@@ -60,3 +76,4 @@ tasks.register("runtimeInventory") {
         }
     }
 }
+android.testOptions.unitTests.isIncludeAndroidResources = true
