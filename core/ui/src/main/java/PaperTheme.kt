@@ -31,7 +31,7 @@ fun PaperTheme(dark: Boolean = isSystemInDarkTheme(), dynamic: Boolean = false, 
     val context = LocalContext.current
     val colors = when {
         dynamic && Build.VERSION.SDK_INT >= 31 -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        dark -> darkColorScheme(secondaryContainer=Color(0xFF604914),primary = Color(0xFFFFCB47), background = Color(0xFF171719), surface = Color(0xFF242426))
+        dark -> darkColorScheme(secondaryContainer = Color(0xFF604914), primary = Color(0xFFFFCB47), background = Color(0xFF171719), surface = Color(0xFF242426))
         else -> lightColorScheme(
             primary = Paper.jade,
             onPrimary = Color.White,

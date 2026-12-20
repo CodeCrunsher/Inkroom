@@ -88,3 +88,24 @@ tasks.withType<Test>().configureEach {
         systemProperty("robolectric.offline", "true")
     }
 }
+val sqliteHost by configurations.creating
+dependencies {
+    sqliteHost(libs.sqliteHost) { isTransitive = false }
+}
+val hostOS = System.getProperty("os.name").lowercase()
+val hostArch = if (System.getProperty("os.arch") in listOf("arm64","aarch64")) "arm64" else "x64"
+val hostDir = when {
+    "windows" in hostOS -> "windows"
+    "mac" in hostOS -> "osx"
+    else -> "linux"
+} + "_" + hostArch
+val testNativeDir = layout.buildDirectory.dir("test-native")
+val extractTestSqlite by tasks.registering(Sync::class) {
+    from({ zipTree(sqliteHost.singleFile) })
+    include("natives/$hostDir/*")
+    into(testNativeDir)
+}
+tasks.withType<Test>().configureEach {
+    dependsOn(extractTestSqlite)
+    systemProperty("java.library.path", testNativeDir.get().dir("natives/$hostDir").asFile.absolutePath)
+}

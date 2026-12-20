@@ -50,12 +50,12 @@ object Services : DeviceServices, HandwritingRecognizer {
 
     private val shape by lazy { DigitalInkRecognitionModel.builder(DigitalInkRecognitionModelIdentifier.SHAPES).build() }
     private val gesture by lazy { DigitalInkRecognitionModel.builder(DigitalInkRecognitionModelIdentifier.EN_US_GESTURE).build() }
-    suspend fun installGestures(){
-        for(item in listOf(shape,gesture)) manager.download(item,DownloadConditions.Builder().requireWifi().build()).resultAsync()
+    suspend fun installGestures() {
+        for (item in listOf(shape, gesture)) manager.download(item, DownloadConditions.Builder().requireWifi().build()).resultAsync()
     }
-    suspend fun classify(writing:Writing,isShape:Boolean)=process(writing,if(isShape)shape else gesture)
-    override suspend fun recognize(strokes: Writing):String=process(strokes,model)
-    private suspend fun process(strokes: Writing,engine:DigitalInkRecognitionModel): String {
+    suspend fun classify(writing: Writing, isShape: Boolean) = process(writing, if (isShape)shape else gesture)
+    override suspend fun recognize(strokes: Writing): String = process(strokes, model)
+    private suspend fun process(strokes: Writing, engine: DigitalInkRecognitionModel): String {
         val sample = Ink.builder()
         strokes.forEach { line ->
             val path = Ink.Stroke.builder()

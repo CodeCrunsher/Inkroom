@@ -29,6 +29,7 @@ jobs:
           python -m pip install -r spikes/pdf/requirements.txt
           timeout 240 python spikes/pdf/roundtrip.py > pdf-results.json
           timeout 60 python spikes/pdf/forms.py
+          python tools/check_pdf.py
       - uses: actions/upload-artifact@v4
         with:
           name: inkroom-debug
@@ -36,6 +37,7 @@ jobs:
           retention-days: 7
           path: |
             app/build/outputs/apk/*/debug/*.apk
+            app/build/tablet.png
             app/build/reports/lint-results-*.html
             **/build/test-results/**/*.xml
             pdf-results.json
