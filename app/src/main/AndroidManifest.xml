@@ -12,6 +12,9 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget"/>
         </receiver>
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.outgoing" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/outgoing"/>
+        </provider>
         <service android:name=".AudioCapture" android:exported="false" android:foregroundServiceType="microphone"/>
         <activity android:name=".MainActivity" android:exported="true" android:documentLaunchMode="always"
             android:windowSoftInputMode="adjustResize"

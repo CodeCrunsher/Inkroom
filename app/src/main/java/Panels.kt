@@ -615,7 +615,9 @@ fun Workspace.copyText(text: String) {
                                             }
                                         }
                                     }
+                                    "Drag a copy" -> DragPage(w, p)
                                     "Export" -> {
+                                        if (Build.VERSION.SDK_INT >= 24) Action("Drag a copy", "Current page to another app") { action("Drag a copy") }
                                         Action("PDF", "All pages with annotations", "share") { a.saveFile("PDF") }
                                         Action("Current page as PDF") { a.saveFile("Extract") }
                                         Action("Current page as PNG") { a.saveFile("PNG") }
@@ -979,5 +981,48 @@ fun Workspace.placeMath(img: Bitmap, latex: String, existing: Mark? = null) {
                 )
             }
         }
+    }
+}
+
+@Composable fun DragPage(w: Workspace, p: Page) {
+    if (Build.VERSION.SDK_INT < 24)return
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var clip by remember(p.revision) { mutableStateOf<ClipData?>(null) }
+    Row(Modifier.horizontalScroll(rememberScrollState())) {
+        for (type in listOf("PDF", "PNG", "Text")) {
+            TextButton({
+                if (type == "Text") {
+                    clip = ClipData.newPlainText("Page text", p.content)
+                } else {
+                    w.job("Making a copy") {
+                        val uri = withContext(Dispatchers.IO) {
+                            val dir = java.io.File(context.cacheDir, "outgoing").apply { mkdirs() }
+                            dir.listFiles()?.filter { it.lastModified() < now() - 86400000 }?.forEach { it.delete() }
+                            val file = java.io.File(dir, "Page-" + uid() + "." + type.lowercase())
+                            file.outputStream().use { out ->
+                                if (type == "PDF")exportPdf(w.v, listOf(p), out)else check(snapshot(w.v, p).compress(Bitmap.CompressFormat.PNG, 100, out))
+                            }
+                            androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".outgoing", file)
+                        }
+                        clip = ClipData.newUri(context.contentResolver, "Page " + type, uri)
+                    }
+                }
+            }, enabled = type != "Text" || p.content.isNotBlank()) { Text("Prepare " + type) }
+        }
+    }
+    val content = clip ?: return
+    key(content) {
+        AndroidView(factory = { ctx ->
+            android.widget.TextView(ctx).apply {
+                text = "Hold and drag this copy into another app"
+                gravity = android.view.Gravity.CENTER
+                setTextColor(0xff262525.toInt())
+                setBackgroundColor(0xffffe398.toInt())
+                setOnLongClickListener { v ->
+                    val grant = if (content.getItemAt(0).uri != null)android.view.View.DRAG_FLAG_GLOBAL_URI_READ else 0
+                    v.startDragAndDrop(content, android.view.View.DragShadowBuilder(v), null, android.view.View.DRAG_FLAG_GLOBAL or grant)
+                }
+            }
+        }, modifier = Modifier.fillMaxWidth().height(70.dp))
     }
 }
