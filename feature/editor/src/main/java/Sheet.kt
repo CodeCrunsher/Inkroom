@@ -68,6 +68,21 @@ fun drawMark(c: Canvas, m: Mark, v: Vault, transform: Matrix? = null, load: ((St
                 else -> Typeface.DEFAULT
             }
             pen.isUnderlineText = m.tool == Tool.Link
+            if(m.runs.isNotEmpty()){
+                // Fit the glyphs themselves, including ascenders and descenders, not a nominal em square.
+                pen.textSize=128f
+                val bounds=Rect()
+                for(word in m.runs){
+                    pen.getTextBounds(word.value,0,word.value.length,bounds)
+                    if(bounds.isEmpty)continue
+                    c.save()
+                    c.translate(a.x+word.x,a.y+word.y)
+                    c.scale(word.width/bounds.width(),word.height/bounds.height())
+                    c.drawText(word.value,-bounds.left.toFloat(),-bounds.top.toFloat(),pen)
+                    c.restore()
+                }
+                return
+            }
             val lines = m.displayLines
             if (m.tool == Tool.Sticky)c.drawRoundRect(a.x - 14, a.y - 10, a.x + lines.maxOf { pen.measureText(it) } + 20, m.box.bottom + 10f, 6f, 6f, Paint().apply { color = 0xffffeda5.toInt() })
             lines.forEachIndexed { i, t -> c.drawText(t, a.x, a.y + m.size * (1 + i * 1.35f), pen) }
