@@ -68,17 +68,17 @@ fun drawMark(c: Canvas, m: Mark, v: Vault, transform: Matrix? = null, load: ((St
                 else -> Typeface.DEFAULT
             }
             pen.isUnderlineText = m.tool == Tool.Link
-            if(m.runs.isNotEmpty()){
+            if (m.runs.isNotEmpty()) {
                 // Fit the glyphs themselves, including ascenders and descenders, not a nominal em square.
-                pen.textSize=128f
-                val bounds=Rect()
-                for(word in m.runs){
-                    pen.getTextBounds(word.value,0,word.value.length,bounds)
-                    if(bounds.isEmpty)continue
+                pen.textSize = 128f
+                val bounds = Rect()
+                for (word in m.runs) {
+                    pen.getTextBounds(word.value, 0, word.value.length, bounds)
+                    if (bounds.isEmpty)continue
                     c.save()
-                    c.translate(a.x+word.x,a.y+word.y)
-                    c.scale(word.width/bounds.width(),word.height/bounds.height())
-                    c.drawText(word.value,-bounds.left.toFloat(),-bounds.top.toFloat(),pen)
+                    c.translate(a.x + word.x, a.y + word.y)
+                    c.scale(word.width / bounds.width(), word.height / bounds.height())
+                    c.drawText(word.value, -bounds.left.toFloat(), -bounds.top.toFloat(), pen)
                     c.restore()
                 }
                 return
@@ -155,7 +155,7 @@ fun snapshot(v: Vault, page: Page, w: Int = 1400): Bitmap {
     if (page.rotation == 0)return result
     return Bitmap.createBitmap(result, 0, 0, result.width, result.height, Matrix().apply { postRotate(page.rotation.toFloat()) }, true)
 }
-data class ToolState(val kind: Tool = Tool.Pen, val color: Int = 0xff232429.toInt(), val width: Float = 3f, val stylus: Boolean = false)
+data class ToolState(val kind: Tool = Tool.Pen, val color: Int = 0xff232429.toInt(), val width: Float = 3f, val stylus: Boolean = true)
 class Sheet(context: Context, val vault: Vault) : FrameLayout(context) {
     var page = Page()
     var tools = ToolState()
@@ -199,7 +199,7 @@ class Sheet(context: Context, val vault: Vault) : FrameLayout(context) {
     }
     init {
         addView(layer, LayoutParams(-1, -1))
-        contentDescription = "Page. Draw to write, pinch to zoom, use two fingers to pan."
+        contentDescription = "Page. Write with the stylus, swipe to scroll and pinch to zoom."
         isFocusable = true
         if (nativeAllowed) {
             runCatching {
@@ -215,6 +215,8 @@ class Sheet(context: Context, val vault: Vault) : FrameLayout(context) {
         }
     }
     override fun onDetachedFromWindow() {
+        abort()
+        penPresence.leave(penToken)
         super.onDetachedFromWindow()
         scope.cancel()
         busy.clear()
@@ -226,10 +228,7 @@ class Sheet(context: Context, val vault: Vault) : FrameLayout(context) {
     fun update(p: Page, t: ToolState, s: Set<String>, h: List<Box>) {
         if (page.id != p.id || page.rotation != p.rotation) {
             reset()
-            tape.clear()
-            wet?.cancelUnfinishedStrokes()
-            wetId = null
-            pointer = -1
+            abort()
         }
         page = p
         tools = t
@@ -269,8 +268,8 @@ class Sheet(context: Context, val vault: Vault) : FrameLayout(context) {
         }
         return null
     }
-    private fun drawPaper(c: Canvas) {
-        c.drawColor(0xffe9eaed.toInt())
+    private fun refreshTransform(): Float {
+        if (width <= 0 || height <= 0)return 1f
         val p = page
         val h = p.ratio * 1000f
         val sideways = p.rotation % 180 != 0
@@ -285,6 +284,13 @@ class Sheet(context: Context, val vault: Vault) : FrameLayout(context) {
         main.postScale(unit, unit)
         main.postTranslate(width / 2f + dx, pageHeight * unit / 2 + dy)
         main.invert(inverse)
+        return unit
+    }
+    private fun drawPaper(c: Canvas) {
+        c.drawColor(0xffe9eaed.toInt())
+        val p = page
+        val h = p.ratio * 1000f
+        val unit = refreshTransform()
         c.save()
         c.concat(main)
         c.clipRect(0f, 0f, 1000f, h)
@@ -369,103 +375,176 @@ class Sheet(context: Context, val vault: Vault) : FrameLayout(context) {
         inverse.mapPoints(a)
         return Dot(a[0], a[1])
     }
-    private fun preview(): Mark = Mark(gesture, if (gesture in shapes)shapeDots(gesture, tape.first(), tape.last())else tape.toList(), tools.color, tools.width)
+    private fun preview(): Mark = Mark(gesture, if (gesture in shapes)shapeDots(gesture, tape.first(), tape.last())else tape.toList(), downTool.color, downTool.width)
+    private val penToken = Any()
+    var penPresence = PenPresence()
+    var onAbort: () -> Unit = {}
+    private var penDown = false
+    private var fingerEpoch = 0L
+    private var navigating = false
+    private var moved = false
+    private var downTool = ToolState()
+    private fun MotionEvent.isPen(i: Int) = getToolType(i) == MotionEvent.TOOL_TYPE_STYLUS || getToolType(i) == MotionEvent.TOOL_TYPE_ERASER
     override fun onHoverEvent(e: MotionEvent): Boolean {
-        hover = if (e.actionMasked == MotionEvent.ACTION_HOVER_EXIT)null else point(e.x, e.y)
+        if (!e.isPen(0))return false
+        if (e.actionMasked == MotionEvent.ACTION_HOVER_EXIT) {
+            hover = null
+            if (!penDown)penPresence.leave(penToken)
+        } else {
+            penPresence.enter(penToken)
+            if (!penDown && pointer >= 0)abort()
+            refreshTransform()
+            hover = point(e.x, e.y)
+        }
         layer.invalidate()
         return true
     }
     private fun clear() {
+        if (penDown)penPresence.leave(penToken)
+        penDown = false
         tape.clear()
         pointer = -1
         moving = false
         pinching = false
+        navigating = false
+        moved = false
         dragX = 0f
         dragY = 0f
         wetId = null
         layer.invalidate()
     }
+    private fun abort() {
+        wet?.cancelUnfinishedStrokes()
+        if (tape.isNotEmpty() && gesture.isWriting())onAbort()
+        clear()
+    }
+    private fun begin(e: MotionEvent, i: Int) {
+        if (pointer >= 0 || pinching)abort()
+        penDown = e.isPen(i)
+        if (penDown)penPresence.enter(penToken)
+        fingerEpoch = penPresence.epoch
+        active()
+        parent?.requestDisallowInterceptTouchEvent(true)
+        hover = null
+        pointer = e.getPointerId(i)
+        downTool = tools
+        gesture = when {
+            penDown && (e.getToolType(i) == MotionEvent.TOOL_TYPE_ERASER || e.buttonState and (MotionEvent.BUTTON_STYLUS_PRIMARY or MotionEvent.BUTTON_STYLUS_SECONDARY) != 0) -> Tool.Erase
+            !penDown && (tools.stylus || e.getToolType(i) != MotionEvent.TOOL_TYPE_FINGER) -> Tool.Hand
+            else -> tools.kind
+        }
+        navigating = gesture == Tool.Hand
+        startX = e.getX(i)
+        startY = e.getY(i)
+        midX = startX
+        midY = startY
+        refreshTransform()
+        if (navigating)return
+        val first = sample(e, i)
+        if (gesture.isWriting())onWriting()
+        moving = gesture == Tool.Lasso && page.marks.any { it.id in selected && it.box.contains(first.x, first.y, 24f) }
+        tape.add(first)
+        if (gesture in listOf(Tool.Pen, Tool.Fountain, Tool.Fine, Tool.Brush, Tool.Scribble, Tool.Dash)) {
+            wetId = runCatching { wet?.startStroke(e, pointer, brush(gesture, downTool.color, downTool.width), Matrix(inverse)) }.getOrNull()
+        }
+        layer.invalidate()
+    }
+    private fun sample(e: MotionEvent, i: Int) = point(e.getX(i), e.getY(i)).copy(t = e.eventTime, pressure = e.getPressure(i), tilt = e.getAxisValue(MotionEvent.AXIS_TILT, i))
+    private fun pinch(e: MotionEvent) {
+        if (e.actionMasked == MotionEvent.ACTION_POINTER_UP) {
+            val keep = if (e.actionIndex == 0)1 else 0
+            pointer = e.getPointerId(keep)
+            midX = e.getX(keep)
+            midY = e.getY(keep)
+            pinching = e.pointerCount > 2
+            lastDist = 0f
+            navigating = true
+            moved = true
+            return
+        }
+        val x = (e.getX(0) + e.getX(1)) * .5f
+        val y = (e.getY(0) + e.getY(1)) * .5f
+        val d = hypot(e.getX(0) - e.getX(1), e.getY(0) - e.getY(1))
+        if (!pinching) {
+            wet?.cancelUnfinishedStrokes()
+            if (tape.isNotEmpty() && gesture.isWriting())onAbort()
+            tape.clear()
+            moving = false
+            dragX = 0f
+            dragY = 0f
+            wetId = null
+            pinching = true
+        } else if (lastDist > 1f && e.actionMasked == MotionEvent.ACTION_MOVE) {
+            zoomAt(d / lastDist, midX, midY)
+            dx += x - midX
+            dy += y - midY
+        }
+        lastDist = d
+        midX = x
+        midY = y
+        refreshTransform()
+        layer.invalidate()
+    }
     override fun dispatchTouchEvent(e: MotionEvent): Boolean {
         val action = e.actionMasked
         val i = e.actionIndex
-        val pen = e.getToolType(i) == MotionEvent.TOOL_TYPE_STYLUS || e.getToolType(i) == MotionEvent.TOOL_TYPE_ERASER
         if (action == MotionEvent.ACTION_CANCEL) {
-            wet?.cancelUnfinishedStrokes()
-            clear()
+            abort()
             return true
         }
-        if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN && pen) {
-            active()
-            parent.requestDisallowInterceptTouchEvent(true)
-            hover = null
-            if (pointer >= 0) {
-                wet?.cancelUnfinishedStrokes()
-                clear()
-            }
-            pointer = e.getPointerId(i)
-            gesture = when {
-                e.getToolType(i) == MotionEvent.TOOL_TYPE_ERASER || e.buttonState and (MotionEvent.BUTTON_STYLUS_PRIMARY or MotionEvent.BUTTON_STYLUS_SECONDARY) != 0 -> Tool.Erase
-                tools.stylus && !pen -> Tool.Hand
-                else -> tools.kind
-            }
-            val p = point(e.getX(i), e.getY(i))
-            if (gesture == Tool.Scribble)onWriting()
-            moving = gesture == Tool.Lasso && page.marks.any { it.id in selected && it.box.contains(p.x, p.y, 24f) }
-            tape.add(p.copy(t = e.eventTime, pressure = e.getPressure(i), tilt = e.getAxisValue(MotionEvent.AXIS_TILT, i)))
-            startX = e.getX(i)
-            startY = e.getY(i)
-            midX = startX
-            midY = startY
-            if (gesture in listOf(Tool.Pen, Tool.Fountain, Tool.Fine, Tool.Brush, Tool.Scribble, Tool.Dash)) {
-                wetId = runCatching { wet?.startStroke(e, pointer, brush(gesture, tools.color, tools.width), inverse) }.getOrNull()
-            }
-            layer.invalidate()
+        if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN && e.isPen(i)) {
+            if (!e.isPen(i) && penPresence.active)return true
+            begin(e, i)
+            return true
+        }
+        if (pointer < 0)return true
+        if (!penDown && (penPresence.active || fingerEpoch != penPresence.epoch)) {
+            abort()
             return true
         }
         val index = e.findPointerIndex(pointer)
         if (index < 0)return true
-        val stylus = e.getToolType(index) == MotionEvent.TOOL_TYPE_STYLUS || e.getToolType(index) == MotionEvent.TOOL_TYPE_ERASER
-        if (e.pointerCount > 1 && !stylus) {
-            val x = (e.getX(0) + e.getX(1)) / 2
-            val y = (e.getY(0) + e.getY(1)) / 2
-            val d = hypot(e.getX(0) - e.getX(1), e.getY(0) - e.getY(1))
-            if (!pinching) {
-                wet?.cancelUnfinishedStrokes()
-                wetId = null
-                tape.clear()
-                pinching = true
-            } else if (lastDist > 1) {
-                zoomAt(d / lastDist, x, y)
-                dx += x - midX
-                dy += y - midY
-            }
-            lastDist = d
-            midX = x
-            midY = y
-            layer.invalidate()
+        if (penDown && e.getPointerId(i) != pointer && (action == MotionEvent.ACTION_POINTER_DOWN || action == MotionEvent.ACTION_POINTER_UP))return true
+        if ((action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP) && Build.VERSION.SDK_INT >= 33 && e.flags and MotionEvent.FLAG_CANCELED != 0) {
+            abort()
             return true
         }
-        if (pinching) {
-            if (action == MotionEvent.ACTION_UP)clear()
+        if (!penDown && e.pointerCount >= 2) {
+            pinch(e)
             return true
         }
-        if (action == MotionEvent.ACTION_POINTER_DOWN || action == MotionEvent.ACTION_POINTER_UP && e.getPointerId(i) != pointer)return true
-        if (tape.isEmpty())return true
         val x = e.getX(index)
         val y = e.getY(index)
-        if (gesture == Tool.Hand) {
-            dx += x - midX
-            dy += y - midY
-            midX = x
-            midY = y
+        if (navigating) {
+            val delta = hypot(x - startX, y - startY)
+            if (delta > 5 * resources.displayMetrics.density)moved = true
+            if (moved && (penDown || downTool.stylus || downTool.kind == Tool.Hand)) {
+                dx += x - midX
+                dy += y - midY
+                midX = x
+                midY = y
+                refreshTransform()
+                layer.invalidate()
+            }
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP) {
+                if (!moved && downTool.kind == Tool.Hand)tap(point(x, y))
+                clear()
+            }
+            return true
         }
-        val p = point(x, y).copy(t = e.eventTime, pressure = e.getPressure(index), tilt = e.getAxisValue(MotionEvent.AXIS_TILT, index))
+        if (tape.isEmpty())return true
+        val p = sample(e, index)
         if (moving) {
             dragX = p.x - tape.first().x
             dragY = p.y - tape.first().y
         }
         if (action == MotionEvent.ACTION_MOVE) {
-            if (wetId != null)runCatching { wet?.addToStroke(e, pointer) }
+            if (wetId != null) {
+                runCatching { wet?.addToStroke(e, pointer) }.onFailure {
+                    wet?.cancelUnfinishedStrokes()
+                    wetId = null
+                }
+            }
             for (j in 0 until e.historySize) {
                 val q = point(e.getHistoricalX(index, j), e.getHistoricalY(index, j)).copy(t = e.getHistoricalEventTime(j), pressure = e.getHistoricalPressure(index, j), tilt = p.tilt)
                 if (distance(q, tape.last()) > .3f)tape.add(q)
@@ -474,31 +553,39 @@ class Sheet(context: Context, val vault: Vault) : FrameLayout(context) {
             if (wetId == null)layer.invalidate()
         }
         if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP) {
-            if (wetId != null)runCatching { wet?.finishStroke(e, pointer) }
-            if (Build.VERSION.SDK_INT >= 33 && e.flags and MotionEvent.FLAG_CANCELED != 0) {
-                clear()
-                return true
-            }
+            if (wetId != null)runCatching { wet?.finishStroke(e, pointer) }.onFailure { wet?.cancelUnfinishedStrokes() }
             if (distance(p, tape.last()) > .25f)tape.add(p)
             val marks = page.marks
             when {
                 moving -> commit(marks.map { if (it.id in selected)it.transform(0f, 0f, dragX, dragY)else it }, null)
-                gesture == Tool.Erase || gesture == Tool.Rub -> commit(erase(marks, tape, if (tools.kind == gesture)tools.width / 2 else 18f, gesture == Tool.Rub), null)
+                gesture == Tool.Erase || gesture == Tool.Rub -> commit(erase(marks, tape, if (downTool.kind == gesture)downTool.width / 2 else 18f, gesture == Tool.Rub), null)
                 gesture == Tool.Lasso -> {
                     val picked = if (tape.size < 4)listOfNotNull(marks.lastOrNull { it.box.contains(p.x, p.y, 12f) })else marks.filter { m -> inPolygon(Dot(m.box.cx, m.box.cy), tape) || m.dots.any { inPolygon(it, tape) } }
                     select(picked.map { it.id }.toSet())
                 }
-                gesture == Tool.Hand -> {
-                    if ((stylus || !tools.stylus || tools.kind == Tool.Hand) && hypot(x - startX, y - startY) < 12 * resources.displayMetrics.density)tap(p)
-                }
-                gesture == Tool.Text || gesture == Tool.Sticky || gesture == Tool.Check || gesture == Tool.Heading || gesture == Tool.HandText || gesture == Tool.Link || gesture == Tool.Table -> tap(p)
                 gesture in drawing || gesture in shapes -> {
                     val m = preview()
                     commit(marks + m, m)
                 }
+                else -> tap(p)
             }
             clear()
         }
         return true
+    }
+}
+
+// Shared by panes in one window. A pen in the other pane invalidates an existing finger gesture too.
+class PenPresence {
+    private var current: Any? = null
+    val active get() = current != null
+    var epoch = 0L
+        private set
+    fun enter(token: Any) {
+        if (current !== token)epoch++
+        current = token
+    }
+    fun leave(token: Any) {
+        if (current === token)current = null
     }
 }

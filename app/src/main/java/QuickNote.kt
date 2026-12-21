@@ -35,7 +35,7 @@ class QuickWidget : AppWidgetProvider() {
             TextButton({ a.finishAndRemoveTask() }) { Text("Done") }
         }
         AndroidView(factory = { Sheet(it, w.v) }, modifier = Modifier.weight(1f).fillMaxWidth(), update = { s ->
-            s.update(note.pages.first(), if (eraser)ToolState(Tool.Erase, width = 32f)else ToolState(), emptySet(), emptyList())
+            s.update(note.pages.first(), if (eraser)ToolState(Tool.Erase, width = 32f, stylus = w.tools.stylus)else ToolState(stylus = w.tools.stylus), emptySet(), emptyList())
             s.commit = { list, _ ->
                 val page = note.pages.first().change(list)
                 note = note.copy(pages = listOf(page), modified = now())
