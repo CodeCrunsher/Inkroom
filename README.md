@@ -22,16 +22,15 @@ The two packages have separate data. All four starter notes live on this device.
 
 ## Apply the private update
 
-In a clean clone of the 0.5 repository, save the supplied patch file beside the clone. The patch contains the commit series, including the hidden workflow and the executable bit on the wrapper.
+First verify that the destination repository is private. A signed-out browser could see the original 0.5 files and history on 21 December 2026. Keep the ZIP and Git bundle out of your repository. Save the supplied patch beside a clean 0.5 clone. The patch contains the commit series, including the hidden workflow.
 
 ```sh
 git switch main
 git pull --ff-only
 git am --3way ../Inkroom-0.5.1.patch
-git push origin main
 ```
 
-If your local branch has diverged, review conflicts before continuing. Use `git am --abort` to return to the pre-apply state. In Actions open Android and download `inkroom-debug` after the APK upload step. The hosted build needs repository Actions enabled.
+If your local branch has diverged, review conflicts before continuing. Use `git am --abort` to return to the pre-apply state. After verifying repository privacy and reviewing the applied commits, run `git push origin main`. In Actions open Android and download `inkroom-debug` after the APK upload step. The hosted build needs repository Actions enabled.
 
 ## Build
 
