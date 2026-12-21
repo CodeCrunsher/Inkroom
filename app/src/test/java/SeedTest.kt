@@ -89,9 +89,7 @@ class SeedTest {
         val sheet = w.sheet!!
         val start = android.os.SystemClock.uptimeMillis()
         fun touch(action: Int, x: Float, t: Long) {
-            val event = android.view.MotionEvent.obtain(start, start + t, action, x, 180f, 0)
-            assertTrue(sheet.dispatchTouchEvent(event))
-            event.recycle()
+            sheet.motion(action, start + t, pen(x, 180f))
         }
         touch(0, 100f, 0)
         touch(2, 150f, 15)
@@ -104,19 +102,20 @@ class SeedTest {
         w.engine = object : studio.paper.core.recognition.HandwritingRecognizer {
             override suspend fun ready() = true
             override suspend fun download() = Unit
-            override suspend fun recognize(strokes: studio.paper.core.recognition.Writing): String {
+            override suspend fun recognize(strokes: studio.paper.core.recognition.Writing, preContext: String): String {
                 assertEquals(2, strokes.size)
                 return "Hello"
             }
         }
         w.ready = true
-        w.choose(Tool.Scribble)
+        w.live.configure(true)
+        w.choose(Tool.Pen)
         step()
         touch(0, 210f, 60)
         touch(2, 250f, 80)
         touch(1, 270f, 100)
         step()
-        touch(0, 290f, 120)
+        touch(0, 272f, 120)
         touch(2, 330f, 145)
         touch(1, 350f, 160)
         step()

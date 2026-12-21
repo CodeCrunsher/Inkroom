@@ -335,7 +335,26 @@ val palette = listOf(0xff222327, 0xff2462d3, 0xffdb3e47, 0xff19865e, 0xffffc619,
     }
     Surface(shape = RoundedCornerShape(23.dp), color = base, shadowElevation = 7.dp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp).border(.6.dp, rule, RoundedCornerShape(23.dp))) {
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp).height(60.dp), verticalAlignment = Alignment.CenterVertically) {
-            Btn("scribble", "Scribble to text", on = t.kind == Tool.Scribble, size = 25) { use(Tool.Scribble) }
+            if (Extra.ENABLED) {
+                val enabled = w.live.enabled(w.book?.id.orEmpty())
+                val state = if (!enabled) {
+                    "Off"
+                } else if (w.ready) {
+                    "On"
+                } else {
+                    "Setup"
+                }
+                Row(
+                    Modifier.background(if (enabled)chosen else rail, CircleShape).clickable {
+                        w.live.toggle()
+                    }.semantics(mergeDescendants = true) { contentDescription = "Handwriting to text, $state" }.padding(horizontal = 12.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Glyph("scribble", if (enabled)accent else inkColor, 21)
+                    Text("  Text $state", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                }
+                Rule(true)
+            }
             group.forEach { kind ->
                 Nib(
                     kind,

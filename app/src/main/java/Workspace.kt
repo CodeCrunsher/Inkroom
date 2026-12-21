@@ -10,6 +10,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import java.io.*
+import java.lang.ref.WeakReference
 import kotlin.math.*
 import kotlinx.coroutines.*
 import studio.paper.core.recognition.Point
@@ -20,6 +21,9 @@ private object Disk {
     var loaded by mutableStateOf(false)
     var loading = false
     var error by mutableStateOf("")
+    val history = object : LinkedHashMap<String, History>(16, .75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, History>?) = size > 24
+    }
     var index: NoteIndex? = null
     fun start(v: Vault) {
         if (loading)return
@@ -73,8 +77,14 @@ class Workspace(app: Application) : AndroidViewModel(app) {
     var byName by mutableStateOf(false)
     var selected by mutableStateOf(emptySet<String>())
     var copied by mutableStateOf(emptyList<Mark>())
-    var sheet: Sheet? = null
-    var tools by mutableStateOf(ToolState(stylus = prefs.getBoolean("stylus", false)))
+    private var sheetRef = WeakReference<Sheet>(null)
+    var sheet: Sheet?
+        get() = sheetRef.get()
+        set(value) {
+            sheetRef = WeakReference(value)
+        }
+    val palm = PenPresence()
+    var tools by mutableStateOf(ToolState(stylus = !prefs.getBoolean("fingerDrawing", false)))
     var dockTop by mutableStateOf(prefs.getBoolean("top", false))
     var fullscreen by mutableStateOf(false)
     var mode by mutableStateOf("")
@@ -85,7 +95,7 @@ class Workspace(app: Application) : AndroidViewModel(app) {
     var linear by mutableStateOf(prefs.getBoolean("linear", false))
     var ready by mutableStateOf(false)
     var message by mutableStateOf("")
-    var conversion by mutableStateOf("")
+    val live = LiveInk(this)
     var editText by mutableStateOf("")
     var anchor by mutableStateOf(Dot(80f, 150f))
     var editing by mutableStateOf<Mark?>(null)
@@ -108,15 +118,18 @@ class Workspace(app: Application) : AndroidViewModel(app) {
     val book get() = if (right)secondary ?: primary else primary
     val page get() = book?.pages?.let { it[(if (right)otherNo else pageNo).coerceIn(it.indices)] }
     val selectedMarks get() = page?.marks.orEmpty().filter { it.id in selected }
-    val history = mutableMapOf<String, History>()
+    override fun onCleared() {
+        live.close()
+        super.onCleared()
+    }
 
-    private val recognition = mutableMapOf<String, Job>()
-    private val pending = mutableMapOf<String, MutableList<String>>()
     private var lookup: Job? = null
     init {
         Disk.start(v)
         viewModelScope.launch {
             runCatching { ready = Services.handwriting?.ready() == true }
+        }
+        viewModelScope.launch {
             snapshotFlow { loaded }.collect { if (it && primary != null)open(primary!!, remember = true) }
         }
     }
@@ -143,6 +156,7 @@ class Workspace(app: Application) : AndroidViewModel(app) {
         Disk.write(v, next)
     }
     fun open(b: Book, index: Int = 0, remember: Boolean = false) {
+        live.clear()
         right = false
         bookId = b.id
         mode = ""
@@ -157,6 +171,7 @@ class Workspace(app: Application) : AndroidViewModel(app) {
         prefs.edit().putString("current", b.id).putInt("at" + b.id, pageNo).apply()
     }
     fun split(b: Book?) {
+        live.clear()
         second = b?.id.orEmpty()
         right = false
         otherNo = if (second == bookId)(pageNo + 1).coerceAtMost(b?.pages?.lastIndex ?: 0)else 0
@@ -166,6 +181,7 @@ class Workspace(app: Application) : AndroidViewModel(app) {
     }
     fun go(index: Int) {
         val i = index.coerceIn(book!!.pages.indices)
+        page?.id?.let { if (it != book!!.pages[i].id)live.cancel(it) }
         if (right)otherNo = i else pageNo = i
         prefs.edit().putInt((if (right)"other" else "at") + bookId, i).apply()
         selected = emptySet()
@@ -181,23 +197,24 @@ class Workspace(app: Application) : AndroidViewModel(app) {
         folder = "All notes"
         query = ""
     }
-    fun modify(bid: String, pid: String, historyEntry: Boolean = true, change: (Page) -> Page) {
+    fun modify(bid: String, pid: String, historyEntry: Boolean = true, stamp: Boolean = historyEntry, change: (Page) -> Page) {
         val b = books.firstOrNull { it.id == bid } ?: return
         val old = b.pages.find { it.id == pid } ?: return
         val next = change(old)
         if (next == old)return
-        if (historyEntry)history.getOrPut(pid) { History() }.record(old)
-        replace(b.copy(pages = b.pages.map { if (it.id == pid)next.copy(revision = uid()) else it }), historyEntry)
+        if (historyEntry)Disk.history.getOrPut(pid) { History() }.record(old)
+        replace(b.copy(pages = b.pages.map { if (it.id == pid)next.copy(revision = uid()) else it }), stamp)
     }
     fun update(f: (Page) -> Page) {
         val b = book ?: return
         val p = page ?: return
-        modify(b.id, p.id, true, f)
+        modify(b.id, p.id, change = f)
     }
     fun undo(redo: Boolean = false) {
         val p = page ?: return
-        val q = history[p.id]?.step(p, redo) ?: return
-        modify(book!!.id, p.id, false) { q }
+        live.cancel(p.id)
+        val q = Disk.history[p.id]?.step(p, redo) ?: return
+        modify(book!!.id, p.id, false, stamp = true) { q }
         selected = emptySet()
     }
     fun add(m: Mark) {
@@ -237,7 +254,7 @@ class Workspace(app: Application) : AndroidViewModel(app) {
                 val t = tools.kind.takeIf { it in setOf(Tool.Check, Tool.Table, Tool.Heading, Tool.HandText, Tool.Link, Tool.Sticky, Tool.Text) } ?: Tool.Text
                 add(Mark(t, listOf(anchor), if (t == Tool.Link)0xff195db0.toInt() else tools.color, t.size, editText))
             } else {
-                update { p -> p.change(p.marks.map { if (it.id == m.id)m.copy(text = editText, updated = now())else it }) }
+                update { p -> p.change(p.marks.map { if (it.id == m.id)m.copy(text = editText, updated = now(), runs = if (editText == m.text)m.runs else emptyList())else it }) }
             }
         }
         selected = emptySet()
@@ -267,36 +284,9 @@ class Workspace(app: Application) : AndroidViewModel(app) {
                 ready = engine.ready()
             }
             if (ready) {
-                choose(Tool.Scribble)
+                mode = ""
+                if (!tools.kind.isWriting())choose(Tool.Pen)
                 notify("English is ready offline")
-            }
-        }
-    }
-    private val idle = mutableMapOf<String, Job>()
-    fun beginWriting(pid: String) {
-        recognition[pid]?.cancel()
-        conversion = ""
-    }
-    private fun indexInk(bid: String, pid: String) {
-        idle[pid]?.cancel()
-        if (!ready)return
-        idle[pid] = viewModelScope.launch {
-            delay(2800)
-            val p = books.find { it.id == bid }?.pages?.find { it.id == pid } ?: return@launch
-            val ink = p.marks.filter { it.tool in drawing && it.tool != Tool.Light }.takeLast(400)
-            if (ink.isEmpty())return@launch
-            val groups = mutableListOf<MutableList<Mark>>()
-            for (m in ink) {
-                val last = groups.lastOrNull()?.lastOrNull()
-                if (last == null || abs(last.box.cy - m.box.cy) > 55 || m.box.left < last.box.left - 100 || groups.last().size >= 70)groups.add(mutableListOf())
-                groups.last().add(m)
-            }
-            runCatching {
-                val body = groups.takeLast(35).map {
-                    delay(120)
-                    recognize(it)
-                }.joinToString("\n")
-                modify(bid, pid, false) { if (it.revision == p.revision)it.copy(script = body)else it }
             }
         }
     }
@@ -312,7 +302,7 @@ class Workspace(app: Application) : AndroidViewModel(app) {
             val line = listOf(raw.dots.map { Point(it.x, it.y, it.t) })
             val result = runCatching { withTimeout(2500) { Services.classify(line, closed) } }.getOrNull()?.lowercase() ?: return@launch
             val current = books.find { it.id == bid }?.pages?.find { it.id == pid } ?: return@launch
-            if (current.marks.lastOrNull() != raw)return@launch
+            if (!live.enabled(bid) || page?.id != pid || current.marks.lastOrNull() != raw)return@launch
             val others = current.marks.dropLast(1)
             val enclosed = others.filter { inPolygon(Dot(it.box.cx, it.box.cy), raw.dots) }
             val marks = when {
@@ -329,59 +319,18 @@ class Workspace(app: Application) : AndroidViewModel(app) {
                 else -> return@launch
             }
             modify(bid, pid) { it.change(marks) }
-            indexInk(bid, pid)
+            live.cancel(pid)
         }
     }
     fun stroke(bid: String, pid: String, marks: List<Mark>, m: Mark?) {
         modify(bid, pid) { if (m != null)it.change(it.marks + m)else it.change(marks) }
-        if (gestures && m != null && m.tool in drawing && m.tool != Tool.Scribble && m.tool != Tool.Light)classifyStroke(bid, pid, m)
-        indexInk(bid, pid)
-        if (m?.tool != Tool.Scribble || !ready)return
-        pending.getOrPut(pid) { mutableListOf() }.add(m.id)
-        recognition[pid]?.cancel()
-        recognition[pid] = viewModelScope.launch {
-            delay(650)
-            val ids = pending[pid].orEmpty().toSet()
-            val current = books.find { it.id == bid }?.pages?.find { it.id == pid } ?: return@launch
-            val strokes = current.marks.filter { it.id in ids }
-            if (strokes.isEmpty()) {
-                pending.remove(pid)
-                return@launch
-            }
-            try {
-                conversion = "Reading…"
-                val result = recognize(strokes)
-                ensureActive()
-                val text = if (linear)studio.paper.core.recognition.normalize(result)else result
-                if (text.isNotBlank()) {
-                    replaceInk(bid, pid, strokes, text)
-                    conversion = text
-                } else {
-                    conversion = "No match · ink kept"
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                conversion = "Recognition unavailable · ink kept"
-            } finally {
-                if (isActive)pending.remove(pid)
-            }
-            delay(2000)
-            conversion = ""
+        if (m == null) {
+            live.cancel(pid)
+            return
         }
-    }
-    suspend fun recognize(list: List<Mark>): String {
-        val engine = this.engine ?: error("Use the Lab build for handwriting")
-        return withTimeout(12000) { engine.recognize(list.map { m -> m.dots.map { Point(it.x, it.y, it.t) } }) }
-    }
-    fun replaceInk(bid: String, pid: String, marks: List<Mark>, text: String) {
-        if (marks.isEmpty() || text.isBlank())return
-        val start = Dot(marks.minOf { it.box.left }, marks.minOf { it.box.top })
-        val height = marks.maxOf { it.box.bottom } - start.y
-        modify(bid, pid) { p ->
-            if (!p.marks.containsAll(marks))p else p.change(p.marks.filterNot { it in marks } + Mark(Tool.Text, listOf(start), marks.first().color, height.coerceIn(23f, 48f), text))
-        }
-        selected = emptySet()
+        if (!live.enabled(bid))return
+        if (gestures && m.tool.isWriting())classifyStroke(bid, pid, m)
+        live.append(bid, pid, m)
     }
     fun search(s: String) {
         query = s

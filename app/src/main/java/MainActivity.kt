@@ -323,7 +323,9 @@ class MainActivity : ComponentActivity() {
                 }
                 sheet.ratio = { r -> w.modify(b.id, p.id, false) { it.copy(ratio = r) } }
                 sheet.select = { w.selected = it }
-                sheet.onWriting = { w.beginWriting(p.id) }
+                sheet.penPresence = w.palm
+                sheet.onWriting = { w.live.begin(p.id) }
+                sheet.onAbort = { w.live.cancel(p.id) }
                 sheet.commit = { marks, m ->
                     w.stroke(b.id, p.id, marks, m)
                     w.books.find { it.id == b.id }?.pages?.find { it.id == p.id }?.let { sheet.page = it }
@@ -351,6 +353,10 @@ class MainActivity : ComponentActivity() {
                 }
                 sheet.update(p, w.tools, if (focused)w.selected else emptySet(), hits)
             })
+        }
+        val feedback = w.live.message(p.id)
+        if (feedback.isNotBlank()) {
+            Text(feedback, Modifier.align(Alignment.TopEnd).padding(12.dp).background(base, RoundedCornerShape(12.dp)).clickable { w.live.retry(b.id, p.id) }.padding(10.dp), fontSize = 13.sp, color = accent)
         }
         if (w.secondary != null) {
             Row(Modifier.align(Alignment.TopCenter).background(if (focused)chosen else base, RoundedCornerShape(bottomStart = 10.dp, bottomEnd = 10.dp)).clickable { focus() }.padding(horizontal = 12.dp, vertical = 5.dp)) {
@@ -436,8 +442,8 @@ class MainActivity : ComponentActivity() {
                         if (w.dockTop && !w.fullscreen)Box(Modifier.align(Alignment.CenterHorizontally)) { Dock(w) }
                         if (w.selected.isNotEmpty())Selection(w)
                         if (w.src != null)PdfControls(w)
-                        if (w.busy != "" || w.conversion != "" || w.status != "") {
-                            Text(listOf(w.busy, w.conversion, w.status).filter { it != "" }.joinToString("   ·   "), color = accent, modifier = Modifier.align(Alignment.CenterHorizontally).clickable { if (w.status != "")a.record() }.padding(4.dp), maxLines = 1)
+                        if (w.busy != "" || w.status != "") {
+                            Text(listOf(w.busy, w.status).filter { it != "" }.joinToString("   ·   "), color = accent, modifier = Modifier.align(Alignment.CenterHorizontally).clickable { if (w.status != "")a.record() }.padding(4.dp), maxLines = 1)
                         }
                         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                             val px = constraints.maxWidth

@@ -13,8 +13,8 @@ android {
         applicationId = "studio." + product.lowercase()
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 2
-        versionName = "0.5.0-dev"
+        versionCode = 3
+        versionName = "0.5.1-dev"
         resValue("string", "app_name", product)
         resValue("string", "app_package", "studio." + product.lowercase())
     }
