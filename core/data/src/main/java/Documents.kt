@@ -143,7 +143,7 @@ data class Page(
     val script: String = ""
 ) {
     fun change(next: List<Mark>) = copy(marks = next, revision = uid(), script = "")
-    val content get() = (marks.joinToString(" ") { it.text } + " " + indexed + " " + script).trim()
+    val content get() = (marks.asSequence().map { it.text }.filter { it.isNotBlank() }.joinToString(" ") + " " + indexed + " " + script).trim()
 }
 data class Book(val title: String, val pages: List<Page> = listOf(Page()), val id: String = uid(), val folder: String = "", val tags: String = "", val pinned: Boolean = false, val trash: Boolean = false, val modified: Long = now(), val audio: Map<Long, String> = emptyMap()) {
     fun assets() = (pages.flatMap { p -> listOf(p.pdf, p.image) + p.marks.map { it.asset } } + audio.values).filter { it.isNotBlank() }.toSet()

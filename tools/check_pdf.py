@@ -25,3 +25,12 @@ assert ImageChops.difference(a,b).histogram()[255] < 550
 a,b = [ink(im, (0,0,1000,220)).getbbox() for im in (actual, expected)]
 assert a and b and abs(a[0]-b[0]) <= 4 and abs(a[3]-b[3]) <= 6
 print("Selectable PDF text, baseline and vector stroke match the Android fixture.")
+
+# Check each word independently so a shifted second word cannot hide behind a good line origin.
+for left,top,right,bottom in [(100,430,218,465),(264,430,365,470)]:
+    region = (left-20, top-20, right+20, bottom+20)
+    goal = (20,20,20+right-left,20+bottom-top)
+    for img,tolerance in [(expected, 2), (actual, 6)]:
+        bounds = ink(img,region).getbbox()
+        assert bounds and max(abs(x-y) for x,y in zip(bounds,goal)) <= tolerance, (bounds,goal)
+print("Positioned words retain their ink bounds and gap in the Android image and PDF.")

@@ -291,6 +291,8 @@ class Sheet(context: Context, val vault: Vault) : FrameLayout(context) {
         val p = page
         val h = p.ratio * 1000f
         val unit = refreshTransform()
+        val area = RectF(0f, 0f, width.toFloat(), height.toFloat())
+        inverse.mapRect(area)
         c.save()
         c.concat(main)
         c.clipRect(0f, 0f, 1000f, h)
@@ -305,8 +307,6 @@ class Sheet(context: Context, val vault: Vault) : FrameLayout(context) {
                     runCatching { withContext(Dispatchers.IO) { openRenderer(vault.asset(p.pdf)).use { d -> d.openPage(p.number).use { it.height.toFloat() / it.width } } } }.getOrNull()?.let { if (p.id == page.id && abs(p.ratio - it) > .001f)ratio(it.coerceIn(.15f, 8f)) }
                 }
             }
-            val area = RectF(0f, 0f, width.toFloat(), height.toFloat())
-            inverse.mapRect(area)
             val tile = 512
             val span = tile * 1000f / bucket
             for (x in max(0, (area.left / span).toInt())..min((999 / span).toInt(), (area.right / span).toInt())) {
@@ -319,6 +319,11 @@ class Sheet(context: Context, val vault: Vault) : FrameLayout(context) {
         hits.forEach { c.drawRect(it.left, it.top, it.right, it.bottom, Paint().apply { color = 0x70ffcb25 }) }
         for (m in p.marks) {
             val chosen = m.id in selected
+            if (!chosen && m.tool in drawing) {
+                val b = m.box
+                val margin = m.size * 2f + 4f
+                if (b.bottom + margin < area.top || b.top - margin > area.bottom || b.right + margin < area.left || b.left - margin > area.right)continue
+            }
             c.save()
             if (chosen)c.translate(dragX, dragY)
             drawMark(c, m, vault, main, ::load)
