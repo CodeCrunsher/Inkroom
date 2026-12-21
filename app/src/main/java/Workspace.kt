@@ -44,11 +44,17 @@ private object Disk {
             }
         }
     }
+
+    // Keep at most one waiting snapshot per book behind the current atomic write.
+    private val queued = mutableMapOf<String, Book>()
     fun write(v: Vault, b: Book) {
+        val id = b.id
+        if (synchronized(queued) { queued.put(id, b) } != null)return
         scope.launch {
+            val latest = synchronized(queued) { queued.remove(id) } ?: return@launch
             try {
-                v.save(b)
-                index?.put(b)
+                v.save(latest)
+                index?.put(latest)
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) { error = "Save or indexing failed. Export a backup before closing." }
             }
@@ -95,6 +101,10 @@ class Workspace(app: Application) : AndroidViewModel(app) {
     var linear by mutableStateOf(prefs.getBoolean("linear", false))
     var ready by mutableStateOf(false)
     var message by mutableStateOf("")
+    private val classifiers = mutableMapOf<String, Job>()
+    fun cancelClassifier(pid: String) {
+        classifiers.remove(pid)?.cancel()
+    }
     val live = LiveInk(this)
     var editText by mutableStateOf("")
     var anchor by mutableStateOf(Dot(80f, 150f))
@@ -152,7 +162,17 @@ class Workspace(app: Application) : AndroidViewModel(app) {
     fun replace(b: Book, stamp: Boolean = true) {
         val next = if (stamp)b.copy(modified = now())else b
         val i = books.indexOfFirst { it.id == b.id }
-        if (i < 0)books.add(next)else books[i] = next
+        if (i < 0) {
+            books.add(next)
+        } else {
+            val old = books[i]
+            if (b.trash || old.pages.size != b.pages.size || old.pages.indices.any { old.pages[it].id != b.pages[it].id }) {
+                val visible = listOfNotNull(pageNo.takeIf { bookId == b.id }, otherNo.takeIf { second == b.id })
+                val retained = if (b.trash)emptySet()else visible.mapNotNull { b.pages.getOrNull(it)?.id }.toSet()
+                visible.mapNotNull { old.pages.getOrNull(it)?.id }.filterNot { it in retained }.forEach { live.cancel(it) }
+            }
+            books[i] = next
+        }
         Disk.write(v, next)
     }
     fun open(b: Book, index: Int = 0, remember: Boolean = false) {
@@ -171,10 +191,11 @@ class Workspace(app: Application) : AndroidViewModel(app) {
         prefs.edit().putString("current", b.id).putInt("at" + b.id, pageNo).apply()
     }
     fun split(b: Book?) {
-        live.clear()
+        val previous = secondary?.pages?.getOrNull(otherNo)?.id
         second = b?.id.orEmpty()
         right = false
         otherNo = if (second == bookId)(pageNo + 1).coerceAtMost(b?.pages?.lastIndex ?: 0)else 0
+        if (previous != null && previous != primary?.pages?.getOrNull(pageNo)?.id && previous != secondary?.pages?.getOrNull(otherNo)?.id)live.cancel(previous)
         prefs.edit().putString("pair" + bookId, second).putInt("other" + bookId, otherNo).apply()
         mode = ""
         selected = emptySet()
@@ -298,7 +319,8 @@ class Workspace(app: Application) : AndroidViewModel(app) {
         val closed = distance(raw.first, raw.last) < max(width, height) * .28f
         val changes = raw.dots.zipWithNext().map { it.second.x - it.first.x }.filter { abs(it) > 2 }.map { it.sign }.zipWithNext().count { it.first != it.second }
         if (!closed && changes < 3)return
-        viewModelScope.launch {
+        cancelClassifier(pid)
+        val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
             val line = listOf(raw.dots.map { Point(it.x, it.y, it.t) })
             val result = runCatching { withTimeout(2500) { Services.classify(line, closed) } }.getOrNull()?.lowercase() ?: return@launch
             val current = books.find { it.id == bid }?.pages?.find { it.id == pid } ?: return@launch
@@ -321,6 +343,9 @@ class Workspace(app: Application) : AndroidViewModel(app) {
             modify(bid, pid) { it.change(marks) }
             live.cancel(pid)
         }
+        classifiers[pid] = job
+        job.invokeOnCompletion { if (classifiers[pid] === job)classifiers.remove(pid) }
+        job.start()
     }
     fun stroke(bid: String, pid: String, marks: List<Mark>, m: Mark?) {
         modify(bid, pid) { if (m != null)it.change(it.marks + m)else it.change(marks) }

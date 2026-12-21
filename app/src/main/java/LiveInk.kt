@@ -65,6 +65,10 @@ class LiveInk(private val w: Workspace) {
         failed.remove(pid)
     }
     fun begin(pid: String) {
+        w.cancelClassifier(pid)
+        stopText(pid)
+    }
+    private fun stopText(pid: String) {
         tasks.remove(pid)?.cancel()
         reading.remove(pid)
     }
@@ -93,7 +97,7 @@ class LiveInk(private val w: Workspace) {
         start(bid, pid, ids, false)
     }
     private fun start(bid: String, pid: String, ids: Set<String>, auto: Boolean) {
-        begin(pid)
+        stopText(pid)
         val job = w.viewModelScope.launch(start = CoroutineStart.LAZY) {
             try {
                 if (auto)delay(delayMs.toLong())
@@ -120,7 +124,8 @@ class LiveInk(private val w: Workspace) {
             } catch (e: TimeoutCancellationException) {
                 if (isActive)failed[pid] = ids
             } catch (e: CancellationException) {
-                throw e
+                // A cancelled model task can still have an active parent job.
+                if (isActive)failed[pid] = ids else throw e
             } catch (e: Exception) {
                 if (isActive)failed[pid] = ids
             } finally {
@@ -161,7 +166,7 @@ suspend fun convertLines(engine: HandwritingRecognizer, marks: List<Mark>, math:
             val raw = withTimeout(12000) { engine.recognize(sample, context.takeLast(128)) }
             val value = raw.trim().replace(Regex("\\s+"), " ")
             check(value.isNotEmpty())
-            val text = if (math)normalize(value)else value
+            val text = if (math)value.split(" ").joinToString(" ") { normalize(it) } else value
             tokens.add(text to word.bounds)
             context = (context + text + " ").takeLast(128)
         }

@@ -368,7 +368,7 @@ fun Workspace.copyText(text: String) {
                         when (mode) {
                             "Settings" -> {
                                 Action("Pens & toolbar", icon = "settings") { action("Pens") }
-                                if (Extra.ENABLED)Action("Handwriting", if (w.ready)"English ready" else "Scribble and recognition", "scribble") { action("Handwriting") }
+                                if (Extra.ENABLED)Action("Handwriting", if (w.ready)"English ready" else "Set up handwriting to text", "scribble") { action("Handwriting") }
                                 if (Extra.ENABLED)Action("AI settings", w.provider, "ai") { action("AI settings") }
                                 Section("Privacy & backup")
                                 if (Build.VERSION.SDK_INT >= 30) {

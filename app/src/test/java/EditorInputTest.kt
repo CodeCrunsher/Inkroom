@@ -219,8 +219,8 @@ class EditorInputTest {
     @Test fun twoPanesAndStaleCompletions() {
         val model = Answers("left", "right", "new").apply { latency = 200 }
         val w = workspace(model)
-        w.split(w.book)
         w.write(letter(10))
+        w.split(w.book)
         w.write(letter(20), w.book!!.pages[1])
         waitMs(900)
         assertEquals(listOf("left", "right"), w.book!!.pages.map { it.marks.single().text })
@@ -236,5 +236,29 @@ class EditorInputTest {
         assertEquals(2, model.samples.last().size)
         assertEquals("new", w.page!!.marks.last().text)
         w.live.close()
+    }
+
+    @Test fun timeoutAndTwoWindows() {
+        val slow = Answers("late").apply { latency = 15000 }
+        val first = workspace(slow)
+        val second = workspace(Answers("manual"))
+        second.open(first.book!!)
+        first.write(letter(22))
+        waitMs(13000)
+        val pid = first.page!!.id
+        assertTrue(first.live.message(pid).contains("retry"))
+        assertEquals(Tool.Pen, first.page!!.marks.single().tool)
+        first.live.retry(first.bookId, pid)
+        second.live.configure(false, first.bookId)
+        waitMs(16000)
+        assertFalse(first.live.enabled(first.bookId))
+        assertEquals("", first.live.message(pid))
+        second.live.selection(first.bookId, pid, first.page!!.marks)
+        waitMs(50)
+        assertEquals("manual", first.page!!.marks.single().text)
+        first.undo()
+        assertEquals(Tool.Pen, second.page!!.marks.single().tool)
+        first.live.close()
+        second.live.close()
     }
 }
