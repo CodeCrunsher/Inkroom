@@ -1,11 +1,20 @@
-# Private roadmap · 0.5 preview
+# Private roadmap · 0.5.1-dev
 
-A check means code exists in this branch. See VERIFICATION.md for actual execution. Each phase still has acceptance work. The owner requested that development continue without tablet access and without connecting GitHub.
+A check means code exists in this branch. See VERIFICATION.md for actual execution. Each phase still has acceptance work. The Lenovo 0.5 feedback is the basis for this revision. Device acceptance and the first successful hosted workflow remain open.
+
+## Lenovo follow-up
+
+- [x] Replace each recognized line in the original page space, including variable word gaps, number and symbol positions and undo.
+- [x] Default to stylus input and finger navigation. Track pen presence across both panes of a window.
+- [x] Schedule new strokes after each pause. Provide per-note controls, cancellation, retry and lasso conversion.
+- [x] Add synthetic pointer sequences, controlled recognition, search and PDF position checks.
+- [ ] Run the physical checks in DEVICE_TEST.md. Record recognition accuracy and timing separately from the user-selected pause. Profile sustained writing on large pages.
+- [ ] Verify both artifacts on the first GitHub Actions run with write access.
 
 ## Phase 1 · Editor
 
 - [x] Collapsible folder and note lists, search, pin, tags, sort, restore, thumbnail previews, page navigator and focus mode.
-- [x] Nine drawing styles, Scribble, stroke and partial erasers, lasso transforms, stylus mode, pressure, tilt, hover, gestures, zoom, undo, eight papers and reusable starter pages.
+- [x] Nine drawing styles, stroke and partial erasers, lasso transforms, stylus mode, pressure, tilt, hover, gestures, zoom, undo, eight papers and reusable starter pages.
 - [x] Immutable page revisions, atomic manifest, compressed samples, SHA-256 assets, schema 1 backups and SQLite FTS5.
 - [ ] Test real palm rejection, button mapping, hover, frame pacing, process termination mid-stroke and memory budgets on Lenovo. Further optimize large-note serialization.
 
@@ -18,7 +27,7 @@ A check means code exists in this branch. See VERIFICATION.md for actual executi
 
 ## Phase 3 · Smart ink
 
-- [x] English digital ink model download, live pause conversion and undo, lasso conversion, optional math normalization, gesture and shape classifiers, background current-page handwriting indexing, PDF text index and manual OCR.
+- [x] English digital ink model download, live pause conversion and undo, lasso conversion, optional math normalization, gesture and shape classifiers, indexing converted lines, PDF text index and manual OCR.
 - [x] Typed blocks, headings, checklists, simple table text, links, images, sticky notes, shapes, cards, recording, tap-to-seek and scanner.
 - [ ] Real pen corpus and scoring, mixed-script layout, pixel-accurate selection, rich text ranges, spreadsheet-style cells, unattended reindex after restart and hardware audio timing.
 
