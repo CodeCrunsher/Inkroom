@@ -6,7 +6,7 @@ typealias Writing = List<List<Point>>
 interface HandwritingRecognizer {
     suspend fun ready(): Boolean
     suspend fun download()
-    suspend fun recognize(strokes: Writing): String
+    suspend fun recognize(strokes: Writing, preContext: String = ""): String
 }
 
 interface DeviceServices {

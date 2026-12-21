@@ -47,20 +47,21 @@ enum class Tool(val label: String, val size: Float) {
     Table("Table", 24f)
 }
 val papers = listOf("Blank", "Ruled", "Wide", "Grid", "Dots", "Graph", "Cornell", "Music")
+
 // Relative to the top left of a converted line. The unrotated baseline is y + height.
-data class WordRun(val value:String,val x:Float,val y:Float,val width:Float,val height:Float) {
-    val baseline get()=y+height
-    fun scaled(by:Float)=copy(x=x*by,y=y*by,width=width*by,height=height*by)
-    fun jsonData()=JSONArray(listOf(value,x,y,width,height))
+data class WordRun(val value: String, val x: Float, val y: Float, val width: Float, val height: Float) {
+    val baseline get() = y + height
+    fun scaled(by: Float) = copy(x = x * by, y = y * by, width = width * by, height = height * by)
+    fun jsonData() = JSONArray(listOf(value, x, y, width, height))
 }
 
 private fun JSONObject.textRuns(): List<WordRun> {
-    val list=optJSONArray("runs") ?: return emptyList()
-    require(list.length()<=10000)
-    return List(list.length()){ i->
-        val entry=list.getJSONArray(i)
-        fun n(index:Int)=entry.getDouble(index).toFloat().also {require(it.isFinite()&&it in 0f..200000f)}
-        WordRun(entry.getString(0),n(1),n(2),n(3),n(4)).also {require(it.width>0f&&it.height>0f)}
+    val list = optJSONArray("runs") ?: return emptyList()
+    require(list.length() <= 10000)
+    return List(list.length()) { i ->
+        val entry = list.getJSONArray(i)
+        fun n(index: Int) = entry.getDouble(index).toFloat().also { require(it.isFinite() && it in 0f..200000f) }
+        WordRun(entry.getString(0), n(1), n(2), n(3), n(4)).also { require(it.width > 0f && it.height > 0f) }
     }
 }
 
@@ -75,7 +76,7 @@ data class Mark(
     val angle: Float = 0f,
     val asset: String = "",
     val updated: Long = time,
-    val runs:List<WordRun> = emptyList()
+    val runs: List<WordRun> = emptyList()
 ) {
     val first get() = dots.first()
     val last get() = dots.last()
@@ -100,14 +101,14 @@ data class Mark(
         }
     }
     val box by lazy {
-        if(runs.isNotEmpty()){
-            val width=runs.maxOf{it.x+it.width}
-            val height=runs.maxOf{it.baseline}
-            if(angle==0f)return@lazy Box(first.x,first.y,first.x+width,first.y+height)
-            val r=angle*PI.toFloat()/180
-            val xs=listOf(0f,width*cos(r),-height*sin(r),width*cos(r)-height*sin(r))
-            val ys=listOf(0f,width*sin(r),height*cos(r),width*sin(r)+height*cos(r))
-            return@lazy Box(first.x+xs.min(),first.y+ys.min(),first.x+xs.max(),first.y+ys.max())
+        if (runs.isNotEmpty()) {
+            val width = runs.maxOf { it.x + it.width }
+            val height = runs.maxOf { it.baseline }
+            if (angle == 0f)return@lazy Box(first.x, first.y, first.x + width, first.y + height)
+            val r = angle * PI.toFloat() / 180
+            val xs = listOf(0f, width * cos(r), -height * sin(r), width * cos(r) - height * sin(r))
+            val ys = listOf(0f, width * sin(r), height * cos(r), width * sin(r) + height * cos(r))
+            return@lazy Box(first.x + xs.min(), first.y + ys.min(), first.x + xs.max(), first.y + ys.max())
         }
         val width = if (isText)max(48f, displayLines.maxOf { it.length } * .54f * size) else 0f
         Box(dots.minOf { it.x }, dots.minOf { it.y }, dots.maxOf { it.x } + width, dots.maxOf { it.y } + if (isText)displayLines.size * size * 1.35f else 0f)
@@ -119,7 +120,7 @@ data class Mark(
             val y = (it.y - cy) * scale
             it.copy(x = cx + dx + x * cos(r) - y * sin(r), y = cy + dy + y * cos(r) + x * sin(r))
         }
-        return copy(dots = p, runs=runs.map{it.scaled(scale)}, size = (size * scale).coerceIn(.3f, 240f), angle = angle + degrees, updated = now())
+        return copy(dots = p, runs = runs.map { it.scaled(scale) }, size = (size * scale).coerceIn(.3f, 240f), angle = angle + degrees, updated = now())
     }
 }
 data class Box(val left: Float, val top: Float, val right: Float, val bottom: Float) {
@@ -165,7 +166,7 @@ class History {
 private fun JSONArray.objects() = (0 until length()).map { getJSONObject(it) }
 private fun json(vararg pairs: Pair<String, Any>) = JSONObject(mapOf(*pairs))
 private fun JSONObject.num(k: String) = getDouble(k).toFloat().also { require(it.isFinite() && abs(it) < 1000000) }
-fun Mark.meta() = json("tool" to tool.name, "id" to id, "time" to time, "color" to color, "size" to size, "text" to text, "angle" to angle, "asset" to asset, "updated" to updated).also{if(runs.isNotEmpty())it.put("runs",JSONArray(runs.map{word->word.jsonData()}))}
+fun Mark.meta() = json("tool" to tool.name, "id" to id, "time" to time, "color" to color, "size" to size, "text" to text, "angle" to angle, "asset" to asset, "updated" to updated).also { if (runs.isNotEmpty())it.put("runs", JSONArray(runs.map { word -> word.jsonData() })) }
 fun encodeMarks(marks: List<Mark>): ByteArray {
     val bytes = ByteArrayOutputStream()
     DataOutputStream(GZIPOutputStream(bytes)).use { out ->
@@ -193,7 +194,7 @@ fun decodeMarks(array: JSONArray, bytes: ByteArray): List<Mark> = DataInputStrea
         require(n in 1..left)
         left -= n
         val points = List(n) { Dot(input.readFloat(), input.readFloat(), input.readLong(), input.readShort() / 10000f, input.readShort() / 10000f).also { require(abs(it.x) < 100000 && abs(it.y) < 100000) } }
-        Mark(Tool.valueOf(o.getString("tool")), points, o.getInt("color"), o.num("size").coerceIn(.3f, 240f), o.getString("text").take(100000), safe(o.getString("id")), o.getLong("time"), o.num("angle"), o.optString("asset"), o.optLong("updated", o.getLong("time")),o.textRuns())
+        Mark(Tool.valueOf(o.getString("tool")), points, o.getInt("color"), o.num("size").coerceIn(.3f, 240f), o.getString("text").take(100000), safe(o.getString("id")), o.getLong("time"), o.num("angle"), o.optString("asset"), o.optLong("updated", o.getLong("time")), o.textRuns())
     }
 }
 private fun Book.manifest() = json(

@@ -180,31 +180,34 @@ private fun drawPdfMark(v: Vault, d: PDDocument, c: PDPageContentStream, m: Mark
                 c.setNonStrokingColor(r, g, blue)
             }
             val font = if (m.tool == Tool.Heading)PDType1Font.HELVETICA_BOLD else PDType1Font.HELVETICA
-            if(m.runs.isNotEmpty()){
-                for(word in m.runs){
-                    val advance=runCatching{font.getStringWidth(word.value)}.getOrNull()
-                    if(advance!=null&&advance>0f){
-                        val glyphs=runCatching{
-                            font.encode(word.value).map{code->
-                                android.graphics.RectF().also{font.getPath(font.codeToName(code.toInt() and 255)).computeBounds(it,true)}
+            if (m.runs.isNotEmpty()) {
+                for (word in m.runs) {
+                    val advance = runCatching { font.getStringWidth(word.value) }.getOrNull()
+                    if (advance != null && advance > 0f) {
+                        val glyphs = runCatching {
+                            font.encode(word.value).map { code ->
+                                android.graphics.RectF().also { font.getPath(font.codeToName(code.toInt() and 255)).computeBounds(it, true) }
                             }
                         }.getOrNull().orEmpty()
-                        val unit=font.fontMatrix.scaleY*1000f
-                        val top=(glyphs.maxOfOrNull{it.bottom}?.times(unit)?:0f).takeIf{it>0f}?:718f
-                        val bottom=glyphs.minOfOrNull{it.top}?.times(unit)?:0f
-                        val height=word.height/(top-bottom).coerceAtLeast(1f)
+                        val unit = font.fontMatrix.scaleY * 1000f
+                        val top = (glyphs.maxOfOrNull { it.bottom }?.times(unit) ?: 0f).takeIf { it > 0f } ?: 718f
+                        val bottom = glyphs.minOfOrNull { it.top }?.times(unit) ?: 0f
+                        val height = word.height / (top - bottom).coerceAtLeast(1f)
                         c.beginText()
-                        c.setFont(font,1000f)
-                        c.setTextMatrix(com.tom_roush.pdfbox.util.Matrix(word.width/advance,0f,0f,-height,word.x,word.y+height*top))
+                        c.setFont(font, 1000f)
+                        c.setTextMatrix(com.tom_roush.pdfbox.util.Matrix(word.width / advance, 0f, 0f, -height, word.x, word.y + height * top))
                         c.showText(word.value)
                         c.endText()
-                    }else{
-                        val paint=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{textSize=100f;color=m.color}
-                        val rect=android.graphics.Rect()
-                        paint.getTextBounds(word.value,0,word.value.length,rect)
-                        val bitmap=Bitmap.createBitmap(rect.width().coerceIn(1,4096),rect.height().coerceIn(1,512),Bitmap.Config.ARGB_8888)
-                        android.graphics.Canvas(bitmap).drawText(word.value,-rect.left.toFloat(),-rect.top.toFloat(),paint)
-                        c.drawImage(LosslessFactory.createFromImage(d,bitmap),word.x,word.baseline,word.width,-word.height)
+                    } else {
+                        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                            textSize = 100f
+                            color = m.color
+                        }
+                        val rect = android.graphics.Rect()
+                        paint.getTextBounds(word.value, 0, word.value.length, rect)
+                        val bitmap = Bitmap.createBitmap(rect.width().coerceIn(1, 4096), rect.height().coerceIn(1, 512), Bitmap.Config.ARGB_8888)
+                        android.graphics.Canvas(bitmap).drawText(word.value, -rect.left.toFloat(), -rect.top.toFloat(), paint)
+                        c.drawImage(LosslessFactory.createFromImage(d, bitmap), word.x, word.baseline, word.width, -word.height)
                         bitmap.recycle()
                     }
                 }
