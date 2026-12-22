@@ -83,16 +83,11 @@ import org.json.JSONObject
         }) { Text("Copy") }
         TextButton({ w.paste(list) }) { Text("Duplicate") }
         if (w.copied.isNotEmpty())TextButton({ w.paste() }) { Text("Paste") }
-        TextButton({
-            if (!w.ready) {
-                w.mode = "Handwriting"
-            } else {
-                w.job("Converting") {
-                    val text = w.recognize(list)
-                    w.replaceInk(b.id, p.id, list, text)
-                }
-            }
-        }) { Text("Convert to text") }
+        if (Extra.ENABLED) {
+            TextButton({
+                if (!w.ready)w.mode = "Handwriting" else w.live.selection(b.id, p.id, list)
+            }) { Text("Convert to text") }
+        }
         TextButton({
             w.mode = "Assistant"
             w.aiPic = true
@@ -148,7 +143,7 @@ fun Workspace.copyText(text: String) {
 
 @Composable fun Pens(w: Workspace) {
     val t = w.tools
-    val kinds = drawing + listOf(Tool.Erase, Tool.Rub)
+    val kinds = drawing.filterNot { it == Tool.Scribble } + listOf(Tool.Erase, Tool.Rub)
     kinds.chunked(2).forEach { row ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for (k in row) {
@@ -185,9 +180,9 @@ fun Workspace.copyText(text: String) {
             w.mode = ""
         }
     }
-    Choice("Stylus only", w.tools.stylus) {
+    Choice("Allow finger drawing", !w.tools.stylus) {
         w.tools = t.copy(stylus = !t.stylus)
-        w.prefs.edit().putBoolean("stylus", w.tools.stylus).apply()
+        w.prefs.edit().putBoolean("fingerDrawing", !w.tools.stylus).apply()
     }
     Choice("Dock tools at the top", w.dockTop) {
         w.dockTop = !w.dockTop
@@ -304,7 +299,7 @@ fun Workspace.copyText(text: String) {
     key(reset) {
         AndroidView(factory = { Sheet(it, w.v) }, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).height(160.dp).border(1.dp, rule), update = { s ->
             s.commit = { list, _ -> strokes = list }
-            s.update(Page(id = "sign", marks = strokes, ratio = 1f), ToolState(Tool.Fountain, w.tools.color, 6f), emptySet(), emptyList())
+            s.update(Page(id = "sign", marks = strokes, ratio = 1f), ToolState(Tool.Fountain, w.tools.color, 6f, w.tools.stylus), emptySet(), emptyList())
         })
     }
     Row {
@@ -373,7 +368,7 @@ fun Workspace.copyText(text: String) {
                         when (mode) {
                             "Settings" -> {
                                 Action("Pens & toolbar", icon = "settings") { action("Pens") }
-                                Action("Handwriting", if (w.ready)"English ready" else "Scribble and recognition", "scribble") { action("Handwriting") }
+                                if (Extra.ENABLED)Action("Handwriting", if (w.ready)"English ready" else "Set up handwriting to text", "scribble") { action("Handwriting") }
                                 if (Extra.ENABLED)Action("AI settings", w.provider, "ai") { action("AI settings") }
                                 Section("Privacy & backup")
                                 if (Build.VERSION.SDK_INT >= 30) {
@@ -442,10 +437,22 @@ fun Workspace.copyText(text: String) {
                                 if (!Extra.ENABLED) {
                                     Text("For live conversion install Inkroom Lab. You can move notes between editions using a ZIP backup.")
                                 } else {
-                                    Text("Write a word or short phrase, then pause. Scribble turns your strokes into editable text. Undo restores the ink. For existing writing, use the lasso and Convert to text.")
+                                    Choice("Live handwriting to text", w.live.defaultOn) { w.live.configure(!w.live.defaultOn) }
+                                    Text("Write with any pen and pause. Undo restores your ink. Highlighting stays ink.", color = subtle, fontSize = 14.sp)
+                                    if (b != null) {
+                                        Section("This note")
+                                        Row(Modifier.horizontalScroll(rememberScrollState())) {
+                                            for ((label, value) in listOf("Use default" to null, "On" to true, "Off" to false)) {
+                                                FilterChip(selected = w.live.overrideFor(b.id) == value, onClick = { w.live.configure(value, b.id) }, label = { Text(label) }, modifier = Modifier.padding(end = 6.dp))
+                                            }
+                                        }
+                                    }
+                                    var pause by remember(w.live.delayMs) { mutableFloatStateOf(w.live.delayMs.toFloat()) }
+                                    Section("Pause before conversion · " + pause.toInt() + " ms")
+                                    Slider(pause, { pause = it }, valueRange = 300f..2000f, steps = 33, onValueChangeFinished = { w.live.setPause(pause.toInt()) })
                                     Section("English (US)")
                                     if (w.ready) {
-                                        Action("Write as text", "Model ready on this device", "scribble") { w.choose(Tool.Scribble) }
+                                        Text("Ready offline", color = accent)
                                     } else {
                                         Action("Download over Wi-Fi", "ML Kit processes handwriting locally. Google SDKs may send usage and diagnostic data.", "import") { w.modelDownload() }
                                     }
@@ -487,7 +494,7 @@ fun Workspace.copyText(text: String) {
                                         Action("Study cards", "Review question and answer pairs on this page", "pages") { action("Study cards") }
                                         Action("Note details", b.title, "folder") { action("Note") }
                                         Action("Pens & erasers", w.tools.kind.label, "new") { action("Pens") }
-                                        Action("Handwriting & OCR", icon = "scribble") { action("Handwriting") }
+                                        if (Extra.ENABLED)Action("Handwriting & OCR", icon = "scribble") { action("Handwriting") }
                                         Action("Text & objects", icon = "check") { action("Type") }
                                         Action("Insert or scan", icon = "clip") { action("Insert") }
                                         Action("Signature & stamps", icon = "new") { action("Sign") }

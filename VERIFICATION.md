@@ -1,3 +1,40 @@
+# Inkroom 0.5.1-dev · 21 December 2026
+
+The baseline was compared against CodeCrunsher/Inkroom main at fec655aebb6d899a7b51ff89fd9bb275a19cb78f. The commits are local. The connected repository grants read access and rejected workflow writes with HTTP 403. GitHub exposed the 0.5 source and history to a signed-out browser. Verify the destination is private before pushing. A clean checkout can apply the supplied series with git am. There is no hosted run result.
+
+## What changed after the Lenovo report
+
+- **Placement.** The earlier code already used page coordinates for the first point, then clamped the whole paragraph to a 23–48 unit nominal font and drew the baseline one font size below that point. That displaced the visible glyphs. Conversion now stores each word's page rectangle relative to the line. The editor measures the glyph bounds including descenders. The saved layout remains independent of the viewport.
+- **Spacing.** A whole paragraph used to go through one recognition request. Math normalization stripped all spaces. Row clustering now separates lines, then the word pass uses median height, letter width, gaps and elapsed time. Each request receives recent text as context. The result stores actual spaces and individual horizontal offsets. The heuristic targets left-to-right English. Unusual cursive joins, dot placement and closely stacked lines need real samples.
+- **Touch.** The previous stylus preference defaulted to false. Input now starts with pen-only drawing, tracks the actual pointer ID and separates finger navigation from ink. Allow finger drawing opts into touch writing. The eraser end and either stylus barrel button can temporarily erase.
+- **Repeated recognition.** The old trigger accepted only Scribble. It created and closed clients per request, also ran an independent idle pass, and could leave the reading status visible after a timeout. There was no unconditional once-only flag. Without a Lenovo event trace the exact sequence that produced the original symptom remains uncertain. The new code keeps an app-lifetime Lab client, debounces the current page's unconverted IDs and cleans up only the job that owns them. Switching off stops automatic requests. Previously converted text remains searchable and manual lasso conversion is explicit. A cancelled SDK task may finish internally. Its result cannot replace newer work.
+
+## Related findings
+
+| Severity | Finding | Disposition |
+| --- | --- | --- |
+| High | The input inverse could lag a scroll or zoom until the next draw. Pinching around a moving midpoint could also shift the writing origin. | Fixed in the transform and event paths. |
+| High | A finger entering or leaving during a stroke could steal the gesture. A cancelled palm could commit a stray stroke. | Fixed with pen priority, pointer IDs, flag checks and shared per-window pen presence. |
+| High | A late result could target a hidden page or a stroke edited in another window. Recognition and history state could outlive a page change. | Fixed with cancellation, job identity, content guards and undo/redo invalidation. |
+| Medium | The old text format did not retain individual word offsets through backup or export. | Added optional run metadata, searchable line text and per-word PDF rendering. Unsupported PDF glyphs use an image fallback. |
+| Medium | Split focus and one shared reading indicator could expose feedback on the wrong page. | Each visible page now owns its retry state. Opening a second pane preserves the first pending batch. |
+| Medium | A view reference could retain the previous activity. Page histories and waiting saves grew as more pages and strokes were edited. | The view reference is weak. Up to 24 recently edited page histories and one waiting snapshot per book are retained. |
+| Medium | Each stroke rebuilt the full search index for the book and drew offscreen ink. | Skip unchanged index entries and cull offscreen strokes. Large pages still require a full changed-page save. Sustained memory use and latency are unmeasured. |
+| Medium | A stroke was eligible for background model inference even with automatic conversion effectively disabled. | Removed the second idle pass. Converted text and prior saved index entries are searchable. Unconverted writing stays ink until explicitly converted. |
+
+## Local evidence
+
+- Both debug editions compiled and ktlintCheck passed. The runtime license inventory was unchanged across 191 module versions. ML Kit appeared only on the Lab runtime classpath.
+- The Lab debug run passed all 21 tests, including six Android event and timing tests, four word-layout tests and eleven existing application tests. Fixtures include a nonzero page scroll and 2× zoom, a viewport change during inference, undo, redo, restore, math spacing, multiple lines, cancellation and a second workspace. Android event tests run at API 34 with native Robolectric graphics.
+- Independent PDFium comparison passed for both positioned words. The fixture compares the specified rectangles with the Android canvas and the exported PDF. It also checks ordinary searchable text and the vector rule.
+- The workflow SDK setup was exercised against a simulated sdkmanager success and failure. Actual runner installation still needs a hosted run.
+
+## Device and service limits
+
+The timing tests use a deterministic recognizer. They do not run the downloaded English model. Robolectric does not run native Jetpack Ink's low-latency layer. Test real pen feel, hover availability, touch cancellation, OEM eraser mapping, handwriting accuracy, offline model availability, multi-window lifecycle and long-session performance on the Lenovo using DEVICE_TEST.md. A hardware or emulator launch and an Actions run have not been verified for this revision.
+
+---
+
 # Local verification · Inkroom 0.5 private preview
 
 20 December 2026. These are local test results. No user GitHub repository was contacted, no CI run was launched, and no device or provider was available.

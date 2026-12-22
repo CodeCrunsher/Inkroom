@@ -132,9 +132,9 @@ fun starterPages(): List<Book> {
         add(title("Writing in Inkroom"))
         listOf(
             "Pen tray" to "Tap a pen to write. Tap it again for width, color and more tips.",
-            "Handwriting" to "In Lab, tap the squiggle and download English on Wi-Fi.\nWrite, then pause. Undo brings your pen strokes back.",
+            "Handwriting" to "In Lab, tap Text Off and download English on Wi-Fi.\nWrite, then pause. Undo brings your pen strokes back.",
             "Move and edit" to "Loop the lasso around ink or text, then drag your selection.\nTap a color to change it. Pan lets you tap text to edit.",
-            "Navigate" to "Use two fingers to zoom or move the page. The corners\nicon hides the toolbar. Tap the title to rename a note.",
+            "Navigate" to "Scroll with a finger. Pinch to zoom. The corners\nicon hides the toolbar. Tap the title to rename a note.",
             "Keep a copy" to "Export an editable note or back up the library in Settings.\nThe two editions have separate libraries."
         ).forEachIndexed { i, (name, body) ->
             val y = 195 + i * 217

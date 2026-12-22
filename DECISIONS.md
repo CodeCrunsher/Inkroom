@@ -1,6 +1,13 @@
 # Implementation decisions · 20 December 2026
 
-## 0.5 preview
+## 0.5.1-dev · 21 December 2026
+
+- Keep the existing pinned Ink and Digital Ink versions. The [authoring API](https://developer.android.com/reference/kotlin/androidx/ink/authoring/InProgressStrokesView) receives the current inverse transform. The saved points are already page coordinates.
+- Lab uses [recognition context](https://developers.google.com/ml-kit/vision/digital-ink-recognition/android) for each successive word. The model receives only the new strokes. Converted word positions are optional metadata so older notes still open. Earlier app versions cannot preserve the new layout on resave.
+- Automatic recognition starts off. Turning it off leaves writing as ink, including after a long idle period. Search indexes the converted text. Explicit lasso conversion remains available in Lab. No additional provider, permission or dependency was introduced.
+- Per-window work is isolated by page. The default, pause and per-note overrides are private device preferences. They do not travel in the backup.
+
+## 0.5 preview · historical
 
 The owner's latest instruction authorizes coding across all five phases without waiting for the tablet. The GitHub project remains separate. Local test results do not establish CI or release acceptance. The Phase 0 record below is historical.
 

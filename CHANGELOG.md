@@ -1,5 +1,15 @@
 # Changes
 
+## 0.5.1-dev · 21 December 2026
+
+- Keep handwriting on the same page coordinates through scrolling, zooming, conversion, undo, backup and export. Each line stores searchable text and the original word rectangles.
+- Recognize words with previous words as context. Preserve gaps, line breaks and spaces in equations.
+- Start in pen-only mode. Drag with a finger and pinch in every tool. Enable Allow finger drawing for touch writing and two-finger navigation.
+- In Lab, switch automatic conversion on or off in the tray. Set a note override and a 300–2000 ms pause in Settings. Keep ink on failure and tap to retry.
+- Keep separate conversion jobs for visible pages, ignore stale results and cancel unfinished input during palm rejection. Stop speculative background passes over unrelated handwriting.
+- Bound retained page histories, combine waiting saves, avoid unchanged search writes and skip offscreen strokes during drawing.
+- Discover the Android SDK tools and handle license acceptance in Actions. Upload verified debug APKs before the remaining checks.
+
 ## 0.5.0-dev · 20 December 2026
 
 - Open to a real editor, pinned notes and editable starter pages. Add a folder rail, split view, search, focus and a configurable writing tray.

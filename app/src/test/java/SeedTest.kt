@@ -41,12 +41,15 @@ class SeedTest {
         val v = vault
         PDFBoxResourceLoader.init(v.context)
         val out = ByteArrayOutputStream()
-        val p = Page(marks = listOf(Mark(Tool.Text, listOf(Dot(68f, 99f)), text = "Searchable note"), Mark(Tool.Line, listOf(Dot(200f, 300f), Dot(500f, 300f)))))
+        val line = fittedLine(listOf("First" to Box(100f, 430f, 218f, 465f), "page" to Box(264f, 430f, 365f, 470f)), letter(100))
+        val p = Page(marks = listOf(line, Mark(Tool.Text, listOf(Dot(68f, 99f)), text = "Searchable note"), Mark(Tool.Line, listOf(Dot(200f, 300f), Dot(500f, 300f)))))
         exportPdf(v, listOf(p), out)
         File("build/searchable.pdf").writeBytes(out.toByteArray())
         File("build/expected.png").outputStream().use { snapshot(v, p, 1000).compress(Bitmap.CompressFormat.PNG, 100, it) }
         val hash = v.ingest(out.toByteArray().inputStream())
-        assertTrue(inspect(v, p.copy(pdf = hash)).body.contains("Searchable note"))
+        val body = inspect(v, p.copy(pdf = hash)).body
+        assertTrue(body.contains("Searchable note"))
+        assertTrue(body.contains("First") && body.contains("page"))
         assertTrue(pdfSearchPages(v, hash)[0].orEmpty().contains("Searchable note"))
     }
 
@@ -89,9 +92,7 @@ class SeedTest {
         val sheet = w.sheet!!
         val start = android.os.SystemClock.uptimeMillis()
         fun touch(action: Int, x: Float, t: Long) {
-            val event = android.view.MotionEvent.obtain(start, start + t, action, x, 180f, 0)
-            assertTrue(sheet.dispatchTouchEvent(event))
-            event.recycle()
+            sheet.motion(action, start + t, pen(x, 180f))
         }
         touch(0, 100f, 0)
         touch(2, 150f, 15)
@@ -104,19 +105,20 @@ class SeedTest {
         w.engine = object : studio.paper.core.recognition.HandwritingRecognizer {
             override suspend fun ready() = true
             override suspend fun download() = Unit
-            override suspend fun recognize(strokes: studio.paper.core.recognition.Writing): String {
+            override suspend fun recognize(strokes: studio.paper.core.recognition.Writing, preContext: String): String {
                 assertEquals(2, strokes.size)
                 return "Hello"
             }
         }
         w.ready = true
-        w.choose(Tool.Scribble)
+        w.live.configure(true)
+        w.choose(Tool.Pen)
         step()
         touch(0, 210f, 60)
         touch(2, 250f, 80)
         touch(1, 270f, 100)
         step()
-        touch(0, 290f, 120)
+        touch(0, 272f, 120)
         touch(2, 330f, 145)
         touch(1, 350f, 160)
         step()
@@ -197,6 +199,13 @@ class SeedTest {
         index.put(b)
         assertEquals(p.id, index.find("Callig")[b.id])
         assertEquals(p.id, index.find("Zebra")[b.id])
+        val changed = p.change(listOf(Mark(Tool.Text, listOf(Dot(55f, 70f)), text = "Revised line")))
+        val edit = b.copy(pages = listOf(b.pages.first(), changed))
+        index.put(edit)
+        assertTrue(index.find("Callig").isEmpty())
+        assertEquals(p.id, index.find("Revised")[b.id])
+        index.put(edit.copy(title = "Renamed"))
+        assertNotNull(index.find("Renamed")[b.id])
         index.put(b.copy(pages = listOf(Page())))
         assertTrue(index.find("Zebra").isEmpty())
     }
